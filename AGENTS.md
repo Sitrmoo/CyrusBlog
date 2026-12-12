@@ -2,6 +2,10 @@
 
 这份文件是改代码前的约束清单。它不是风格指南，而是**防止做错决定**。
 
+## Git 相关
+
+- `git commmit`消息要有描述头，并且统一使用英文。
+
 ## 技术栈现状（2026-12）
 
 - Next.js 16 App Router（**没有**启用 `cacheComponents`），React 19，TypeScript strict。
