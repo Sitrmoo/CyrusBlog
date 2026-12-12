@@ -12,6 +12,7 @@ type SeedPost = {
   excerpt: string;
   tags: string[];
   body: string;
+  coverImage?: string;
   cssEnabled?: boolean;
   customCss?: string;
   publish: boolean;
@@ -74,6 +75,8 @@ revalidatePath(\`/posts/\${slug}\`);
     tags: ["随笔", "前端"],
     publish: true,
     publishedAt: "2026-12-01T21:30:00+08:00",
+    // 有封面的文章，分享卡片会用它；没有封面的走站点通用图
+    coverImage: "/demo-cover.png",
     cssEnabled: true,
     customCss: `/* 只作用于这一篇的正文，到卡片为止 */
 h2 {
@@ -152,6 +155,7 @@ for (const post of posts) {
     excerpt: post.excerpt,
     body: post.body,
     tags: post.tags,
+    coverImage: post.coverImage ?? null,
     customCss: post.customCss ?? "",
     cssEnabled: post.cssEnabled ?? false,
   };

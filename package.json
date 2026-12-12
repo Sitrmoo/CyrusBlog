@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "check": "tsx scripts/check.ts",
     "verify": "tsx scripts/verify-flow.ts",
+    "og": "python scripts/make-og.py",
     "hash-password": "tsx scripts/hash-password.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",

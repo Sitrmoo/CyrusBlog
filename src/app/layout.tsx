@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Noto_Serif_SC } from "next/font/google";
+import { DEFAULT_OG_IMAGE, DEFAULT_OG_SIZE } from "@/lib/og";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -32,9 +33,19 @@ export const metadata: Metadata = {
     url: SITE.url,
     title: `${SITE.name} · ${SITE.latin}`,
     description: SITE.description,
+    images: [
+      {
+        url: DEFAULT_OG_IMAGE,
+        ...DEFAULT_OG_SIZE,
+        alt: `${SITE.name} · ${SITE.latin}`,
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
+    title: `${SITE.name} · ${SITE.latin}`,
+    description: SITE.description,
+    images: [DEFAULT_OG_IMAGE],
   },
   alternates: {
     canonical: "/",

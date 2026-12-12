@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatCompactDate } from "@/lib/format";
+import { pageMetadata } from "@/lib/og";
 import { listPublishedPosts } from "@/lib/posts";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "归档",
   description: "全部文章，按年份排列。",
-};
+  path: "/archive",
+});
 
 export default async function ArchivePage() {
   const posts = await listPublishedPosts(500);

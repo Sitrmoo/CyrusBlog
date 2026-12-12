@@ -132,6 +132,41 @@ pnpm verify     # 集成测试：发布 / 撤销 / 恢复 / 校验（需要可�
 
 > 注意：卡片是**段落级**元素，不能和文字同排。代码块里的 `:::post` 不会被识别。
 
+### 分享卡片（OG / X）
+
+规则只有一条：**文章有封面图就用封面图，没有就用站点通用图**。
+
+| 页面 | og:image / twitter:image |
+| --- | --- |
+| 有 `coverImage` 的文章 | 该封面（绝对地址） |
+| 没有封面的文章 | `/og-default.png` |
+| 首页 / 归档 / 标签 / 关于 | `/og-default.png` |
+
+`og:*` 与 `twitter:*` 两套同时输出：X 只读 `twitter:*`，Discord、Slack、微信、
+Telegram 读 `og:*`。
+
+**换通用图**（1200×630）：
+
+```bash
+# 按当前站点名和副标题重新生成
+pnpm og
+
+# 或者直接替换这张图
+public/og-default.png
+```
+
+`pnpm og` 用系统里的 Noto Serif SC 可变字重渲染，和正文同族；也顺手能给文章做封面：
+
+```bash
+python scripts/make-og.py --out public/demo-cover.png \
+  --label "POST / 文章" --name 生日快乐 --latin "A BIRTHDAY PAGE" \
+  --tagline "写于一个需要一点颜色的日子。"
+```
+
+> 注意两点：① 卡片图必须是**绝对地址**，所以 `NEXT_PUBLIC_SITE_URL` 在线上
+> 一定要写正式域名；② X 会缓存卡片，改了封面之后用
+> [Card Validator](https://cards-dev.twitter.com/validator) 重新抓一次才会有变化。
+
 ### 自定义 CSS
 
 在后台勾选「启用自定义 CSS」后填写。规则：

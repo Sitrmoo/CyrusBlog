@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Prose } from "@/components/prose";
 import { formatDate, readingTime } from "@/lib/format";
 import { getPublishedPost, listPublishedSlugs } from "@/lib/posts";
+import { socialImage } from "@/lib/og";
 import { SITE } from "@/lib/site";
 
 /**
@@ -31,6 +32,9 @@ export async function generateMetadata({
   const title = post.seoTitle ?? post.title;
   const description = post.seoDescription ?? post.excerpt;
 
+  // 有封面就用封面，没有就回落到站点通用图。
+  const image = socialImage(post.coverImage, title);
+
   return {
     title,
     description,
@@ -40,9 +44,17 @@ export async function generateMetadata({
       title,
       description,
       url: `${SITE.url}/posts/${post.slug}`,
+      siteName: SITE.name,
+      locale: SITE.locale,
       publishedTime: post.publishedAt?.toISOString(),
       tags: post.tags,
-      images: post.coverImage ? [{ url: post.coverImage }] : undefined,
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image.url],
     },
   };
 }

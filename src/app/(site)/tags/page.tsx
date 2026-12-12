@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMetadata } from "@/lib/og";
 import { listTags } from "@/lib/posts";
 
 export const revalidate = 300;
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "标签",
   description: "按标签浏览全部文章。",
-};
+  path: "/tags",
+});
 
 export default async function TagsPage() {
   const tags = await listTags();

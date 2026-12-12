@@ -15,7 +15,15 @@ const dataDir = process.env.PGLITE_DATA_DIR ?? ".pgdata";
 const port = Number(process.env.PGLITE_PORT ?? 5433);
 
 const db = await PGlite.create({ dataDir });
-const server = new PGLiteSocketServer({ db, port, host: "127.0.0.1" });
+const server = new PGLiteSocketServer({
+  db,
+  port,
+  host: "127.0.0.1",
+  // 默认只允许 1 个连接，而 next build 会用 3 个 worker 并发查询，
+  // 于是构建期会报 "Server has closed the connection"。
+  // PGlite 内部本身是串行执行查询的，放开连接数只是为了不让并发被拒。
+  maxConnections: 10,
+});
 await server.start();
 
 console.log(`PGlite 已在 127.0.0.1:${port} 启动（数据目录 ${dataDir}）`);

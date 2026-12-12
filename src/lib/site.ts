@@ -1,10 +1,17 @@
+/** 去掉结尾多余的斜杠，避免拼出 //posts 这种地址。 */
+function normalizeUrl(value: string): string {
+  return value.replace(/\/+$/, "");
+}
+
 export const SITE = {
   name: "流月",
   latin: "Cyrus Luo",
   tagline: "来自重庆的高中生，Vibe Coding 爱好者。",
   description:
     "流月的个人博客：记录写作、代码与一些还没想清楚的事。",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://sitrmoo.com",
+  url: normalizeUrl(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://blog.sitrmoo.com",
+  ),
   locale: "zh-CN",
   author: "Cyrus Luo",
 } as const;

@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "@/lib/og";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "关于",
-  description: `关于 ${SITE.name}。`,
-};
+  description: `关于 ${SITE.name}：${SITE.tagline}`,
+  path: "/about",
+});
 
 export default function AboutPage() {
   return (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PostList } from "@/components/post-list";
+import { pageMetadata } from "@/lib/og";
 import { listPostsByTag } from "@/lib/posts";
 
 export const revalidate = 300;
@@ -11,11 +12,11 @@ export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { tag } = await params;
-  return {
+  return pageMetadata({
     title: `#${tag}`,
     description: `标签 #${tag} 下的全部文章。`,
-    alternates: { canonical: `/tags/${encodeURIComponent(tag)}` },
-  };
+    path: `/tags/${encodeURIComponent(tag)}`,
+  });
 }
 
 export default async function TagPage({ params }: PageProps) {
