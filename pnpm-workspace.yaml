@@ -1,0 +1,13 @@
+# pnpm 配置（pnpm 10+ 起，构建脚本白名单放在这里而不是 package.json）
+#
+# 白名单里只放确实需要跑安装脚本的包。Prisma 7 已经去掉了 Rust 引擎，
+# 客户端由 prisma generate 生成，不需要 @prisma/engines 的下载脚本，
+# 所以这里故意不放它。
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "prisma"
+  - "sharp"
+  - "esbuild"
+
+# 每次 pnpm run 前不必重新校验/安装依赖，避免命令被 install 拖慢。
+verifyDepsBeforeRun: false

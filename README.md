@@ -1,0 +1,205 @@
+# 流月 · CyrusBlog
+
+一个刻意保持小而完整的个人博客：Next.js App Router + Postgres，双轨草稿（线上轨 / 工作轨），
+Markdown 正文，站内文章卡片，以及**受限**的每篇自定义 CSS。
+
+设计上的取舍写在 [`AGENTS.md`](./AGENTS.md) 里，改代码前值得先看一眼。
+
+---
+
+## 快速开始
+
+```bash
+pnpm install
+```
+
+### 0. 本机先跑起来（不需要装 Postgres）
+
+仓库里已经配好了一个 WASM 版 Postgres（PGlite），数据也seed好了：
+
+```bash
+# 终端 1：起本地库（127.0.0.1:5433）
+pnpm dev:db
+
+# 终端 2：起站点
+pnpm dev
+```
+
+打开 http://localhost:3000 就能看到两篇演示文章；后台在 `/admin`，
+本地口令是 `devblog-local`（`.env` 里的哈希就是它）。
+
+`.pgdata/` 是本地库的数据目录，删掉即可重置。
+
+### 1. 换成真正的数据库
+
+在 [Neon](https://neon.com) 建一个免费项目，复制 **Pooled** 连接串（主机名里带 `-pooler`）。
+
+```bash
+cp .env.example .env
+# 把 DATABASE_URL 换成你的连接串
+pnpm db:push
+```
+
+> 为什么必须用 pooled 串：Serverless 每个实例都可能开连接，直连串会很快打满
+> Postgres 的连接数上限。
+
+### 2. 设置口令
+
+```bash
+pnpm hash-password 你的口令
+```
+
+把输出的 `ADMIN_PASSWORD_HASH="..."` 整行写进 `.env`，并把 `AUTH_SECRET` 换成
+一串 32 位以上的随机字符（`openssl rand -base64 32`）。
+
+### 3. 跑起来
+
+```bash
+pnpm dev
+```
+
+- 站点：http://localhost:3000
+- 后台：http://localhost:3000/admin
+
+### 4. 自检
+
+```bash
+pnpm check      # 纯逻辑：卡片切分 / CSS 校验 / Markdown 消毒 / 口令哈希
+pnpm typecheck
+pnpm build
+pnpm verify     # 集成测试：发布 / 撤销 / 恢复 / 校验（需要可用的数据库）
+```
+
+---
+
+## 部署到 Vercel
+
+1. 推到 GitHub，在 Vercel 导入该仓库。
+2. 环境变量（Production + Preview 都要）：
+
+   | 变量 | 说明 |
+   | --- | --- |
+   | `DATABASE_URL` | Neon **pooled** 连接串 |
+   | `AUTH_SECRET` | 32 位以上随机串 |
+   | `ADMIN_PASSWORD_HASH` | `pnpm hash-password` 的输出 |
+   | `NEXT_PUBLIC_SITE_URL` | `https://你的域名`（影响 RSS、sitemap、绝对链接） |
+
+3. 迁移**不要**放在构建步骤里（并发构建会抢锁）。首次部署后，在本地跑一次：
+
+   ```bash
+   pnpm db:deploy
+   ```
+
+4. 绑定自定义域名。DNS 建议放在 Cloudflare 但**只解析、不要开代理**——
+   代理会叠一层缓存，让 ISR 的失效行为变得难以推理。
+
+> 字体说明：`next/font` 在**构建时**下载 Noto Serif SC 并自托管进产物，
+> 读者浏览器不会请求 Google。所以国内访问不依赖任何境外字体 CDN，
+> 但构建机需要能连上 `fonts.googleapis.com`（Vercel 构建环境可以）。
+
+---
+
+## 写作
+
+### 双轨是什么
+
+每篇文章有两份内容：
+
+- **工作轨（草稿）**：你在后台看到的、正在改的。自动保存，覆盖它自己。
+- **线上轨**：读者看到的那一版。每发布一次新增一条只读快照。
+
+于是：
+
+| 动作 | 效果 |
+| --- | --- |
+| 编辑 | 只改草稿，线上不动 |
+| 发布 | 用草稿生成新快照，线上立刻切换 |
+| 撤销 | 发布后 12 秒内点「撤销」，退回上一版 |
+| 恢复旧版 | 把任意历史快照复制回草稿（仍需再发布） |
+
+因为线上轨只增不改，**回滚永远不需要担心「改坏了回不去」**。
+
+### 站内文章卡片
+
+在正文里单独一行写：
+
+```
+:::post 另一篇文章的-slug
+```
+
+渲染成一张引用卡片。卡片是「引用」语义：标题和摘要实时读取，
+被引用文章改名后卡片会跟着变；文章下线后卡片降级为一条明确提示，不会留空白。
+
+> 注意：卡片是**段落级**元素，不能和文字同排。代码块里的 `:::post` 不会被识别。
+
+### 自定义 CSS
+
+在后台勾选「启用自定义 CSS」后填写。规则：
+
+- 服务端用 PostCSS 解析后做黑名单校验：禁 `@import`、`@font-face`、
+  外部 `url()`、`position: fixed|sticky`、脚本型表达式。
+- 通过校验后整段包进 `@scope (.post-content) to (.embed-card)`：
+  只能影响正文，**到卡片为止**，碰不到导航、后台、其他页面。
+- 以 `/posts/<slug>/custom.css` 独立资源下发，CSP 可以保持 `style-src 'self'`。
+- 想临时关掉全站自定义 CSS：后台底部「应急开关」，或设 `custom_css_enabled=false`。
+
+推荐的写法是先只用变量和类名，不够用再写选择器：
+
+```css
+h2 { color: #b45309; }
+.post-content strong { background: linear-gradient(transparent 60%, #fde68a 60%); }
+```
+
+---
+
+## 缓存策略
+
+| 路由 | 策略 |
+| --- | --- |
+| `/posts/[slug]` | 静态生成 + `revalidate = 3600`，发布时 `revalidatePath` 精准失效 |
+| `/` | `revalidate = 60` |
+| `/tags`、`/archive` | `revalidate = 300` |
+| `/posts/[slug]/custom.css` | CDN `s-maxage=300`，发布时一并失效 |
+| `/admin/*` | 全动态，永不缓存 |
+
+这样设计的意图是：**读者读到的东西几乎都命中 CDN，函数只在内容变化时跑。**
+
+发布时间同时失效：首页、归档、标签、文章页、自定义样式表、RSS、sitemap。
+就算某一次失效失败，`revalidate` 也会在最长一小时内自愈。
+
+---
+
+## 项目结构
+
+```
+src/
+  app/
+    (site)/            公开站点（自己的 header/footer）
+    posts/[slug]/custom.css/   自定义 CSS 独立资源
+    admin/             后台（同源、独立样式、独立布局）
+    rss.xml/ sitemap.ts robots.ts
+  components/          展示组件
+  lib/
+    db.ts              Prisma 单例（惰性；无库时降级为空状态）
+    posts.ts           数据访问（线上轨 = PUBLISHED + isLive）
+    markdown.ts        渲染管线 + 卡片块切分
+    custom-css.ts      校验 + @scope 包裹
+    auth.ts / password.ts   会话与口令
+    settings.ts        键值配置 + 应急开关
+  generated/prisma/    由 prisma generate 生成（不入库）
+prisma/schema.prisma   双轨模型
+scripts/               hash-password / check
+```
+
+---
+
+## 已知限制
+
+- **没有评论**。想加建议用 Giscus（GitHub Discussions），零后端。
+- **没有图片上传**。封面和正文图片填外链地址（图床 / R2 / Vercel Blob）。
+- **搜索未做**。文章量小时先靠标签与归档；需要时再加 Pagefind。
+- **登录节流是进程内的**。Serverless 多实例下不是严格安全边界，
+  真正的防线是长口令 + scrypt 成本。
+- **CSP 尚未配置**。自定义 CSS 已按 `style-src 'self'` 设计，但需要你在
+  `next.config.ts` 或中间件里补上完整策略。
+- **数据库不可用时页面降级为空状态**而不是报错。这是有意的可用性取舍。

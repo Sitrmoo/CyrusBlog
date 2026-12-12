@@ -1,0 +1,108 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Prose } from "@/components/prose";
+import { formatDate, readingTime } from "@/lib/format";
+import { getPublishedPost, listPublishedSlugs } from "@/lib/posts";
+import { SITE } from "@/lib/site";
+
+/**
+ * 文章页是静态生成的：构建期预渲染最近 100 篇，
+ * 其余按需生成后进入 ISR 缓存；发布时再由 revalidatePath 精准失效。
+ * 于是「读到一篇文章」在最常见的路径上不产生任何函数调用。
+ */
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+type PageProps = { params: Promise<{ slug: string }> };
+
+export async function generateStaticParams() {
+  const posts = await listPublishedSlugs();
+  return posts.slice(0, 100).map((post) => ({ slug: post.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const post = await getPublishedPost(slug);
+  if (!post) return { title: "文章不存在" };
+
+  const title = post.seoTitle ?? post.title;
+  const description = post.seoDescription ?? post.excerpt;
+
+  return {
+    title,
+    description,
+    alternates: { canonical: `/posts/${post.slug}` },
+    openGraph: {
+      type: "article",
+      title,
+      description,
+      url: `${SITE.url}/posts/${post.slug}`,
+      publishedTime: post.publishedAt?.toISOString(),
+      tags: post.tags,
+      images: post.coverImage ? [{ url: post.coverImage }] : undefined,
+    },
+  };
+}
+
+export default async function PostPage({ params }: PageProps) {
+  const { slug } = await params;
+  const post = await getPublishedPost(slug);
+  if (!post) notFound();
+
+  const cssHref =
+    post.cssEnabled && post.customCss.trim().length > 0
+      ? `/posts/${encodeURIComponent(post.slug)}/custom.css`
+      : null;
+
+  return (
+    <article className="article">
+      <Link href="/" className="back-link">
+        ← 全部文章
+      </Link>
+
+      <header className="article-header">
+        <h1>{post.title}</h1>
+        <div className="article-meta">
+          <time dateTime={post.publishedAt?.toISOString() ?? undefined}>
+            {formatDate(post.publishedAt)}
+          </time>
+          <span className="dot">·</span>
+          <span>{readingTime(post.body)} 分钟</span>
+          {post.tags.length > 0 ? (
+            <>
+              <span className="dot">·</span>
+              <span>
+                {post.tags.map((tag, index) => (
+                  <span key={tag}>
+                    {index > 0 ? <span> / </span> : null}
+                    <Link
+                      href={`/tags/${encodeURIComponent(tag)}`}
+                      className="tag-link"
+                    >
+                      {tag}
+                    </Link>
+                  </span>
+                ))}
+              </span>
+            </>
+          ) : null}
+        </div>
+
+        {post.coverImage ? (
+          // 封面来自外部图床，用原生 img 避免额外授权配置
+          // eslint-disable-next-line @next/next/no-img-element
+          <img className="article-cover" src={post.coverImage} alt="" />
+        ) : null}
+      </header>
+
+      {cssHref ? (
+        <link rel="stylesheet" href={cssHref} precedence="default" />
+      ) : null}
+
+      <Prose source={post.body} />
+    </article>
+  );
+}

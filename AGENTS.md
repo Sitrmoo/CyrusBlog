@@ -1,0 +1,86 @@
+# 项目约定（给 AI 与人看）
+
+这份文件是改代码前的约束清单。它不是风格指南，而是**防止做错决定**。
+
+## 技术栈现状（2026-12）
+
+- Next.js 16 App Router（**没有**启用 `cacheComponents`），React 19，TypeScript strict。
+- Prisma 7：生成器 `provider = "prisma-client"`，**output 必填**（`src/generated/prisma`），
+  连接串在 `prisma.config.ts`，客户端必须传 driver adapter（`@prisma/adapter-pg`）。
+- 没有 Tailwind：只有两个手写样式文件 `app/globals.css` 与 `app/admin/admin.css`。
+- 没有认证库：口令 + `jose` 签名 cookie。
+
+## 十条硬约束
+
+1. **运行时是 Node，不是 Edge。** 不要给路由加 `export const runtime = "edge"`。
+   Prisma、PostCSS、Shiki 都依赖 Node。
+
+2. **线上内容只有一个来源**：`Revision` 中 `kind = PUBLISHED` 且 `isLive = true` 的那一条。
+   任何公开查询都不得读取 `kind = DRAFT`。草稿泄漏是设计事故，不是 bug。
+
+3. **发布 = 新增快照，不是原地改写。** 不要 `update` 已发布的 Revision；
+   要改就新增一条 `version + 1` 并把旧的 `isLive` 置 false，二者必须在同一个事务里。
+
+4. **`src/lib` 里除 `db.ts`/`posts.ts` 外不得 import Prisma。**
+   客户端组件只能 `import type` 从 `lib/posts` 取类型（否则 Prisma 会被打进浏览器包）。
+
+5. **正文渲染只走 `lib/markdown.ts`。** 后台预览（`/admin/api/preview`）和前台
+   `components/prose.tsx` 必须调用同一个 `renderBody`。不要为预览另写一套渲染。
+
+6. **消毒顺序不能调换**：`rehypeSanitize` 必须在 `rehypeSlug` / `rehypePrettyCode` 之前。
+   否则代码高亮的 `span` 会被整片剥掉。
+
+7. **自定义 CSS 必须经过 `validateCustomCss`。** 不校验就直接下发等于把 XSS 相邻面
+   打开。`@scope (.post-content) to (.embed-card)` 这个边界不能为了「效果更自由」而放宽。
+
+8. **卡片指令是块级的**：`:::post <slug>`，独占一行，代码围栏内不生效。
+   加入新指令时同步更新 `splitBlocks` 与 `scripts/check.ts`。
+
+9. **不要在 `prisma migrate` 之外改表结构**；迁移不放构建步骤里（并发构建会抢锁）。
+
+10. **读路径要能降级。** 新增公开查询请用 `safeQuery`，数据库挂了应该渲染空状态，
+    而不是整页 500。
+
+## 缓存约定
+
+- 文章页 `revalidate = 3600`，首页 60，标签/归档 300。
+- 发布后必须调 `revalidatePost(slug)`（见 `app/admin/actions.ts`），它一次覆盖
+  首页、归档、标签、文章页、自定义样式表、RSS、sitemap。
+- 任何新页面只要读取已发布内容，就要在 `revalidatePost` 里登记，否则会出现
+  「文章更新了但某个页面还是旧的」。
+
+## 验证清单
+
+改完之后至少跑：
+
+```bash
+pnpm check      # 卡片切分 / CSS 校验 / Markdown 消毒 / 口令哈希
+pnpm typecheck
+pnpm build
+pnpm verify     # 发布 / 撤销 / 恢复 的集成测试（需要数据库）
+```
+
+如果需要人工确认渲染效果：`pnpm dev` → `/admin` → 打开任意文章 → 右侧预览。
+
+## 已知未做（不要顺手加）
+
+评论、图片上传、全文搜索、多用户、CSP 完整策略、暗色模式。
+这些都有明确的接入点，但都不在第一版范围内。
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

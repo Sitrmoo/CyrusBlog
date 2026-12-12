@@ -1,0 +1,68 @@
+// 内容模型：双轨 + 追加式修订
+//
+// 一条 Post 下挂着若干 Revision：
+//   - kind = DRAFT     只有一条，原地修改（自动保存覆盖它）
+//   - kind = PUBLISHED 每发布一次新增一条快照，isLive 标记线上正在服务的那一版
+//
+// 因此「草稿」「已发布」「回滚」都不需要额外的状态机：
+//   - 编辑        -> 改 DRAFT
+//   - 发布        -> 用 DRAFT 克隆一条 PUBLISHED(version+1)，旧的 isLive=false
+//   - 撤销发布    -> 把上一条 PUBLISHED 的 isLive 置回 true
+//   - 恢复到旧版  -> 用旧快照克隆一条新的 PUBLISHED，历史保持只增不改
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum RevisionKind {
+  DRAFT
+  PUBLISHED
+}
+
+model Post {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  publishedAt DateTime?
+  revisions   Revision[]
+
+  @@index([publishedAt])
+}
+
+model Revision {
+  id       String       @id @default(cuid())
+  postId   String
+  post     Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
+  kind     RevisionKind
+  version  Int
+  isLive   Boolean      @default(false)
+
+  title          String
+  excerpt        String  @default("")
+  body           String  @default("")
+  coverImage     String?
+  tags           String[] @default([])
+  customCss      String  @default("")
+  cssEnabled     Boolean @default(false)
+  seoTitle       String?
+  seoDescription String?
+
+  createdAt DateTime @default(now())
+
+  @@unique([postId, kind, version])
+  @@index([postId, kind])
+  @@index([kind, isLive])
+}
+
+// 全局开关等键值配置，例如关闭全站自定义 CSS 的应急开关。
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}

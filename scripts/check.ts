@@ -1,0 +1,152 @@
+import assert from "node:assert/strict";
+import { validateCustomCss } from "../src/lib/custom-css";
+import { renderMarkdown, splitBlocks } from "../src/lib/markdown";
+import { normalizeSlug } from "../src/lib/slug";
+
+/**
+ * 纯逻辑冒烟测试：不连数据库、不启 Next。
+ * 覆盖三个最容易出静默错误的地方——卡片切分、CSS 校验、Markdown 消毒。
+ *
+ * 运行：pnpm check
+ */
+
+const results: { name: string; ok: boolean; error?: string }[] = [];
+
+async function test(name: string, run: () => void | Promise<void>) {
+  try {
+    await run();
+    results.push({ name, ok: true });
+  } catch (error) {
+    results.push({
+      name,
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+}
+
+/* --- 卡片指令 ------------------------------------------------------ */
+
+await test("卡片指令被切成独立块", () => {
+  const blocks = splitBlocks("第一段\n\n:::post hello-world\n\n第二段");
+  assert.equal(blocks.length, 3);
+  assert.equal(blocks[1].type, "post-card");
+  if (blocks[1].type === "post-card") {
+    assert.equal(blocks[1].slug, "hello-world");
+  }
+});
+
+await test("代码块里的 :::post 不会被误认成卡片", () => {
+  const source = ["```md", ":::post not-a-card", "```"].join("\n");
+  const blocks = splitBlocks(source);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, "markdown");
+});
+
+await test("围栏结束后卡片指令恢复生效", () => {
+  const source = ["```", "code", "```", "", ":::post after-fence"].join("\n");
+  const blocks = splitBlocks(source);
+  assert.equal(blocks.at(-1)?.type, "post-card");
+});
+
+/* --- 自定义 CSS ---------------------------------------------------- */
+
+await test("普通规则被包进 @scope", () => {
+  const result = validateCustomCss("h2 { color: red; }");
+  assert.equal(result.ok, true);
+  assert.match(result.scoped, /@scope \(\.post-content\) to \(\.embed-card\)/);
+  assert.match(result.scoped, /h2 \{ color: red; \}/);
+});
+
+await test("@import 被拒绝", () => {
+  const result = validateCustomCss('@import "https://evil.test/x.css";');
+  assert.equal(result.ok, false);
+  assert.ok(result.problems.some((problem) => problem.includes("@import")));
+});
+
+await test("外部 url() 被拒绝", () => {
+  const result = validateCustomCss(
+    '.post-content h2 { background: url("https://evil.test/beacon.gif"); }',
+  );
+  assert.equal(result.ok, false);
+  assert.ok(result.problems.some((problem) => problem.includes("evil.test")));
+});
+
+await test("data: url() 允许", () => {
+  const result = validateCustomCss(
+    ".x { background: url(data:image/png;base64,AAA); }",
+  );
+  assert.equal(result.ok, true);
+});
+
+await test("position: fixed 被拒绝", () => {
+  const result = validateCustomCss(".x { position: fixed; }");
+  assert.equal(result.ok, false);
+});
+
+await test("@keyframes 被提到 @scope 之外", () => {
+  const result = validateCustomCss(
+    "@keyframes pulse { from { opacity: 0 } to { opacity: 1 } }\nh1 { animation: pulse 1s }",
+  );
+  assert.equal(result.ok, true);
+  const [head] = result.scoped.split("\n");
+  assert.match(head, /@keyframes/);
+  assert.ok(result.scoped.indexOf("@scope") > head.indexOf("@keyframes"));
+});
+
+await test("空 CSS 返回空串", () => {
+  const result = validateCustomCss("   ");
+  assert.equal(result.ok, true);
+  assert.equal(result.scoped, "");
+});
+
+/* --- Markdown 消毒 -------------------------------------------------- */
+
+await test("原始 script 标签被剥掉", async () => {
+  const html = await renderMarkdown('<script>alert(1)</script>\n\n正文');
+  assert.ok(!html.includes("<script"));
+  assert.ok(html.includes("正文"));
+});
+
+await test("行内事件属性被剥掉", async () => {
+  const html = await renderMarkdown('<a href="/x" onclick="alert(1)">点</a>');
+  assert.ok(!html.includes("onclick"));
+});
+
+await test("标题生成锚点 id", async () => {
+  const html = await renderMarkdown("## 小节标题");
+  assert.match(html, /<h2 id="/);
+});
+
+/* --- slug ----------------------------------------------------------- */
+
+await test("中文 slug 保留", () => {
+  assert.equal(normalizeSlug("我的 第一篇文章"), "我的-第一篇文章");
+});
+
+await test("slug 去掉标点", () => {
+  assert.equal(normalizeSlug("Hello, World!"), "hello-world");
+});
+
+/* --- 口令 ----------------------------------------------------------- */
+
+await test("口令哈希可验证且拒绝错误口令", async () => {
+  const { hashPassword, verifyPassword } = await import("../src/lib/password");
+  const hash = await hashPassword("correct horse battery");
+  assert.ok(hash.startsWith("scrypt$"));
+  assert.equal(await verifyPassword("correct horse battery", hash), true);
+  assert.equal(await verifyPassword("wrong password", hash), false);
+  assert.equal(await verifyPassword("correct horse battery", undefined), false);
+  assert.equal(await verifyPassword("x", "not-a-hash"), false);
+});
+
+/* --- 汇总 ----------------------------------------------------------- */
+
+const failed = results.filter((result) => !result.ok);
+for (const result of results) {
+  console.log(`${result.ok ? "✓" : "✗"} ${result.name}`);
+  if (!result.ok) console.log(`    ${result.error}`);
+}
+console.log("");
+console.log(`${results.length - failed.length}/${results.length} 通过`);
+process.exit(failed.length === 0 ? 0 : 1);
