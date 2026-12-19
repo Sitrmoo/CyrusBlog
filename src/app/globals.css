@@ -1222,62 +1222,129 @@ hr {
   color: var(--ink-faint);
 }
 
-.archive {
-  margin-top: var(--space-6);
+/* ==========================================================================
+   归档时间线
+   结构/尺寸参考 hexo-theme-redefine v2.9 的 archive-list.styl 与
+   layout/utils/posts-list.ejs；字体与颜色全部使用本站的令牌。
+   ========================================================================== */
+
+.archive-list-container {
+  padding: clamp(1.25rem, 3vw, 1.875rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(253, 252, 250, 0.6);
+}
+
+.archive-year-block + .archive-year-block {
+  margin-top: 2.5rem;
+}
+
+.archive-item-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
 }
 
 .archive-year {
-  display: grid;
-  grid-template-columns: 6rem 1fr;
-  gap: var(--space-6);
-  padding: var(--space-5) 0;
-  border-top: 1px solid var(--line);
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.1;
 }
 
-.archive-year-label {
-  margin: 0;
+.archive-year-count {
+  padding: 2px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: rgba(33, 31, 28, 0.04);
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  font-weight: 400;
-  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.archive-timeline {
+  margin: 0;
+  padding-left: 0.5rem;
+  list-style: none;
+}
+
+@media (min-width: 768px) {
+  .archive-timeline {
+    padding-left: 2rem;
+  }
+}
+
+.archive-entry {
+  position: relative;
+  padding: 2.5rem 1.5rem 0.5rem;
+  border-left: 2px solid var(--line);
+}
+
+/* 日期标签：theme 用 ::before 的 attr(date-is) 实现 */
+.archive-entry::before {
+  content: attr(data-date);
+  position: absolute;
+  top: 1em;
+  left: 2em;
+  font-size: 0.785rem;
+  font-weight: 700;
   color: var(--ink-muted);
 }
 
-.archive-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* 时间线圆点 */
+.archive-entry::after {
+  content: "";
+  position: absolute;
+  top: 20px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  transition: background 0.2s ease-in-out;
 }
 
-.archive-list li {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-4);
-  padding: 0.3rem 0;
+.archive-entry:last-child {
+  border-image: linear-gradient(
+      to bottom,
+      var(--line-strong) 60%,
+      transparent 100%
+    )
+    1;
 }
 
-.archive-list time {
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--ink-faint);
-  font-variant-numeric: tabular-nums;
-  flex: none;
-}
-
-.archive-list a {
+.archive-link {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
   text-decoration: none;
+}
+
+.archive-title {
+  position: relative;
+  display: block;
+  font-size: 1.2rem;
+  line-height: 1.5;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
-.archive-list a:hover {
+.archive-title::after {
+  content: "";
+  position: absolute;
+  top: 0.5em;
+  left: -1.79rem;
+  width: 7px;
+  height: 7px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.archive-link:hover .archive-title {
   text-decoration: underline;
-  text-underline-offset: 0.25em;
-}
-
-@media (max-width: 640px) {
-  .archive-year {
-    grid-template-columns: 1fr;
-    gap: var(--space-3);
-  }
+  text-underline-offset: 0.22em;
 }
 

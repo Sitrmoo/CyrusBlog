@@ -47,6 +47,7 @@ const base = {
   cssEnabled: true,
   seoTitle: "",
   seoDescription: "",
+  publishedAt: "2026-01-02T12:00:00+08:00",
 };
 
 console.log("1) 保存草稿");
@@ -66,6 +67,11 @@ assert.equal(live[0].preface, "文前提示", "文前提示随发布写入快照
 
 let record = await db.post.findUnique({ where: { id: post.id } });
 assert.ok(record?.publishedAt, "publishedAt 应被写入");
+assert.equal(
+  record?.publishedAt?.toISOString(),
+  new Date("2026-01-02T12:00:00+08:00").toISOString(),
+  "发布会沿用草稿里设置的日期",
+);
 const firstPublishedAt = record.publishedAt;
 
 console.log("3) 改草稿但未发布，线上不受影响");
@@ -125,11 +131,22 @@ await saveDraftContent(db, post.id, { ...base, title: "" });
 const rejected = await publishPost(db, post.id);
 assert.equal(rejected.ok, false);
 
-console.log("9) 保留路径不允许作为 slug");
+console.log("9) 可以修改发布日期");
+await saveDraftContent(db, post.id, {
+  ...base,
+  publishedAt: "2026-03-04T12:00:00+08:00",
+});
+const redated = await db.post.findUnique({ where: { id: post.id } });
+assert.equal(
+  redated?.publishedAt?.toISOString(),
+  new Date("2026-03-04T12:00:00+08:00").toISOString(),
+);
+
+console.log("10) 保留路径不允许作为 slug");
 const reserved = await saveDraftContent(db, post.id, { ...base, slug: "about" });
 assert.equal(reserved.ok, false);
 
-console.log("10) 清理");
+console.log("11) 清理");
 await db.post.delete({ where: { id: post.id } });
 const gone = await db.post.findUnique({ where: { slug } });
 assert.equal(gone, null);

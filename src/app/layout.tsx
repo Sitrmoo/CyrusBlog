@@ -68,10 +68,7 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: [
-      { url: "/favicon.ico", sizes: "any" },
-      { url: "/icon_dark.svg", type: "image/svg+xml" },
-    ],
+    icon: "/favicon.ico",
     shortcut: "/favicon.ico",
   },
 };

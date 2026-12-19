@@ -26,6 +26,8 @@ export type DraftPayload = {
   cssEnabled: boolean;
   seoTitle: string;
   seoDescription: string;
+  /** ISO 字符串；缺省/为 null 时保持原发布日期不变 */
+  publishedAt?: string | null;
 };
 
 export type SaveResult = {
@@ -53,6 +55,7 @@ const draftSchema = z.object({
   cssEnabled: z.boolean(),
   seoTitle: z.string().max(200),
   seoDescription: z.string().max(400),
+  publishedAt: z.string().nullable().optional(),
 });
 
 function collectContent(
@@ -113,6 +116,16 @@ export async function saveDraftContent(
   if (isReservedSlug(slug)) {
     return { ok: false, error: `「${slug}」是站点保留路径，换一个 slug。` };
   }
+
+  // 发布日期可改：只有显式提供时才写入，缺省则保持原样。
+  let publishedAt: Date | undefined;
+  if (data.publishedAt) {
+    publishedAt = new Date(data.publishedAt);
+    if (Number.isNaN(publishedAt.getTime())) {
+      return { ok: false, error: "发布日期不合法。" };
+    }
+  }
+
   const clash = await db.post.findFirst({
     where: { slug, NOT: { id: postId } },
     select: { id: true },
@@ -137,7 +150,10 @@ export async function saveDraftContent(
         seoDescription: data.seoDescription || null,
       },
     }),
-    db.post.update({ where: { id: postId }, data: { slug } }),
+    db.post.update({
+      where: { id: postId },
+      data: publishedAt ? { slug, publishedAt } : { slug },
+    }),
   ]);
 
   return { ok: true, savedAt: new Date().toISOString(), slug };

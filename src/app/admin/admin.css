@@ -604,3 +604,174 @@
   max-width: 22rem;
   color: var(--ink-soft);
 }
+
+/* ==========================================================================
+   发布日期选择：窄屏用系统原生日期控件，宽屏用自绘日历
+   ========================================================================== */
+
+.date-control {
+  position: relative;
+}
+
+.date-native {
+  display: none;
+}
+
+.date-field {
+  position: relative;
+  display: inline-block;
+}
+
+.date-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease);
+}
+
+.date-trigger:hover {
+  border-color: var(--line-strong);
+}
+
+.date-trigger svg {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  color: var(--ink-muted);
+}
+
+.date-trigger .date-caret {
+  width: 13px;
+  height: 13px;
+}
+
+.date-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 40;
+  width: 19rem;
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  box-shadow: 0 12px 32px rgba(33, 31, 28, 0.12);
+}
+
+.date-popover-head {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.65rem;
+}
+
+.date-select {
+  padding: 0.32rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.8125rem;
+}
+
+.date-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-left: auto;
+}
+
+.date-nav button {
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.date-nav button:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.date-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 2px;
+}
+
+.date-weekdays span {
+  padding: 0.25rem 0;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--ink-faint);
+}
+
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.date-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid transparent;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease),
+    border-color 0.15s var(--ease);
+}
+
+.date-cell:hover {
+  background: rgba(33, 31, 28, 0.06);
+  color: var(--ink);
+}
+
+.date-cell.is-empty {
+  pointer-events: none;
+}
+
+.date-cell[data-today="true"] {
+  border-color: var(--line-strong);
+}
+
+.date-cell[data-selected="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+
+@media (max-width: 768px) {
+  .date-field {
+    display: none;
+  }
+
+  .date-native {
+    display: block;
+    width: 100%;
+  }
+}

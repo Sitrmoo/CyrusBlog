@@ -9,6 +9,8 @@ import {
   useState,
 } from "react";
 import { PostCard } from "@/components/post-card";
+import { DatePicker } from "@/components/admin/date-picker";
+import { dateInputToIso, toDateInputValue } from "@/lib/format";
 import type { AdminPost } from "@/lib/posts";
 import {
   deletePostAction,
@@ -22,6 +24,7 @@ import type { PreviewResponse } from "@/app/admin/types";
 type FormState = {
   title: string;
   slug: string;
+  publishedAt: string;
   excerpt: string;
   preface: string;
   body: string;
@@ -46,6 +49,7 @@ function initialForm(post: AdminPost): FormState {
   return {
     title: post.draft.title,
     slug: post.slug,
+    publishedAt: toDateInputValue(post.publishedAt),
     excerpt: post.draft.excerpt,
     preface: post.draft.preface,
     body: post.draft.body,
@@ -112,6 +116,7 @@ export function Editor({ post }: { post: AdminPost }) {
       cssEnabled: form.cssEnabled,
       seoTitle: form.seoTitle,
       seoDescription: form.seoDescription,
+      publishedAt: dateInputToIso(form.publishedAt),
     });
 
     if (!result.ok) {
@@ -318,6 +323,30 @@ export function Editor({ post }: { post: AdminPost }) {
               placeholder="写点什么"
             />
           </label>
+
+          <div className="field">
+            <span className="field-label">发布日期</span>
+            <div className="date-control">
+              <input
+                type="date"
+                className="input date-native"
+                value={form.publishedAt}
+                onChange={(event) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    publishedAt: event.target.value,
+                  }))
+                }
+              />
+              <DatePicker
+                value={form.publishedAt}
+                onChange={(value) =>
+                  setForm((prev) => ({ ...prev, publishedAt: value }))
+                }
+              />
+            </div>
+            <p className="hint">显示在文章与列表里，也决定归档中的位置。</p>
+          </div>
 
           <div className="field-row">
             <label className="field">
