@@ -916,6 +916,15 @@ hr {
 
 .post-content p {
   margin: 0 0 1.5em;
+  /* 中文文章排版：正文段落首行缩进两个汉字 */
+  text-indent: 2em;
+}
+
+/* 列表、引用、脚注里的段落不缩进，避免和项目符号/缩进混在一起 */
+.post-content li > p,
+.post-content blockquote p,
+.post-content .footnotes p {
+  text-indent: 0;
 }
 
 .post-content h2 {

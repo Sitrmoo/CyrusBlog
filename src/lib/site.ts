@@ -17,4 +17,5 @@ export const SITE = {
   ),
   locale: "zh-CN",
   author: "Cyrus Luo",
+  xHandle: "@sitrmoo",
 } as const;

@@ -45,7 +45,7 @@ export async function generateMetadata({
       title,
       description,
       url: `${SITE.url}/${post.slug}`,
-      siteName: SITE.name,
+      siteName: SITE.siteName,
       locale: SITE.locale,
       publishedTime: post.publishedAt?.toISOString(),
       tags: post.tags,
@@ -53,6 +53,8 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
+      site: SITE.xHandle,
+      creator: SITE.xHandle,
       title,
       description,
       images: [image.url],
