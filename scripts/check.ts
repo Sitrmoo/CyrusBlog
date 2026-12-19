@@ -140,11 +140,19 @@ await test("保留路径被识别", () => {
 await test("口令哈希可验证且拒绝错误口令", async () => {
   const { hashPassword, verifyPassword } = await import("../src/lib/password");
   const hash = await hashPassword("correct horse battery");
-  assert.ok(hash.startsWith("scrypt$"));
+  assert.ok(hash.startsWith("scrypt:"));
   assert.equal(await verifyPassword("correct horse battery", hash), true);
   assert.equal(await verifyPassword("wrong password", hash), false);
   assert.equal(await verifyPassword("correct horse battery", undefined), false);
   assert.equal(await verifyPassword("x", "not-a-hash"), false);
+});
+
+await test("旧格式（$ 分隔）哈希仍可验证", async () => {
+  const { verifyPassword } = await import("../src/lib/password");
+  const legacy =
+    "scrypt$16384$8$1$Gxc8kB7Ifi2BjpGxbn8wEQ==$U5Vl6PXAZoN8lBIn+iBluae9CtO0zNl6SRSiHAQyP94=";
+  assert.equal(await verifyPassword("devblog-local", legacy), true);
+  assert.equal(await verifyPassword("nope", legacy), false);
 });
 
 /* --- 汇总 ----------------------------------------------------------- */
