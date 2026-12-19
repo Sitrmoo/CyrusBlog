@@ -5,51 +5,57 @@ import type { PostSummary } from "@/lib/posts";
 export function PostList({ posts }: { posts: PostSummary[] }) {
   return (
     <ol className="post-list">
-      {posts.map((post) => (
-        <li
-          key={post.id}
-          className={`post-item${post.coverImage ? " has-cover" : ""}`}
-        >
-          <time dateTime={post.publishedAt?.toISOString() ?? undefined}>
-            {formatCompactDate(post.publishedAt)}
-          </time>
+      {posts.map((post) => {
+        const href = `/${encodeURIComponent(post.slug)}`;
 
-          <div>
-            <h2>
-              <Link href={`/${encodeURIComponent(post.slug)}`}>
-                {post.title}
-              </Link>
-            </h2>
-            {post.excerpt ? <p>{post.excerpt}</p> : null}
-            {post.tags.length > 0 ? (
-              <div className="tag-row">
-                {post.tags.map((tag) => (
-                  <Link
-                    key={tag}
-                    href={`/tags/${encodeURIComponent(tag)}`}
-                    className="tag"
-                  >
-                    #{tag}
-                  </Link>
-                ))}
+        return (
+          <li key={post.id}>
+            <article className="post-card paper-card">
+              {post.coverImage ? (
+                <Link
+                  href={href}
+                  className="post-card-cover"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                >
+                  {/* 缩略图固定 16:9，居中裁剪 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={post.coverImage} alt="" loading="lazy" />
+                </Link>
+              ) : null}
+
+              <div className="post-card-main">
+                <h2 className="post-card-title">
+                  <Link href={href}>{post.title}</Link>
+                </h2>
+                {post.excerpt ? (
+                  <p className="post-card-excerpt">{post.excerpt}</p>
+                ) : null}
+                {post.tags.length > 0 ? (
+                  <div className="tag-row">
+                    {post.tags.map((tag) => (
+                      <Link
+                        key={tag}
+                        href={`/tags/${encodeURIComponent(tag)}`}
+                        className="tag"
+                      >
+                        #{tag}
+                      </Link>
+                    ))}
+                  </div>
+                ) : null}
               </div>
-            ) : null}
-          </div>
 
-          {post.coverImage ? (
-            <Link
-              href={`/${encodeURIComponent(post.slug)}`}
-              className="post-item-cover"
-              aria-hidden="true"
-              tabIndex={-1}
-            >
-              {/* 列表缩略图同样固定比例、居中裁剪 */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={post.coverImage} alt="" loading="lazy" />
-            </Link>
-          ) : null}
-        </li>
-      ))}
+              <time
+                className="post-card-date"
+                dateTime={post.publishedAt?.toISOString() ?? undefined}
+              >
+                {formatCompactDate(post.publishedAt)}
+              </time>
+            </article>
+          </li>
+        );
+      })}
     </ol>
   );
 }

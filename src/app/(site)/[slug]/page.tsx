@@ -82,7 +82,7 @@ export default async function PostPage({ params }: PageProps) {
         ← 全部文章
       </Link>
 
-      <header className="article-header">
+      <header className="article-header animate-fade-in-up">
         {post.coverImage ? (
           // 封面固定 1200:630 比例，原图不符合就居中裁剪（object-fit: cover）。
           // 来自外部图床，用原生 img 避免额外授权配置。
@@ -118,23 +118,26 @@ export default async function PostPage({ params }: PageProps) {
             </>
           ) : null}
         </div>
+        <span className="dotted-leader article-leader" aria-hidden="true" />
       </header>
 
       {cssHref ? (
         <link rel="stylesheet" href={cssHref} precedence="default" />
       ) : null}
 
-      {prefaceHtml ? (
-        <aside className="post-preface" aria-label="文前提示">
-          <p className="post-preface-label">写在前面</p>
-          <div
-            className="post-preface-body"
-            dangerouslySetInnerHTML={{ __html: prefaceHtml }}
-          />
-        </aside>
-      ) : null}
+      <div className="animate-fade-in-up animation-delay-200">
+        {prefaceHtml ? (
+          <aside className="post-preface" aria-label="文前提示">
+            <p className="post-preface-label">写在前面</p>
+            <div
+              className="post-preface-body"
+              dangerouslySetInnerHTML={{ __html: prefaceHtml }}
+            />
+          </aside>
+        ) : null}
 
-      <Prose source={post.body} />
+        <Prose source={post.body} />
+      </div>
     </article>
   );
 }

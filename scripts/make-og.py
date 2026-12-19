@@ -29,10 +29,10 @@ FONT_PATH = Path("C:/Windows/Fonts/NotoSerifSC-VF.ttf")
 
 DEFAULTS = {
     "out": "public/og-default.png",
-    "label": "BLOG / 日志",
+    "label": "BLOG",
     "name": "流月",
-    "latin": "CYRUS LUO",
-    "tagline": "来自重庆的高中生，Vibe Coding 爱好者。",
+    "latin": "CYRUS",
+    "tagline": "来自重庆的高中生，记录一些想法和日常。",
     "site": "SITRMOO.COM",
 }
 

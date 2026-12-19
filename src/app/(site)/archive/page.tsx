@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageShell } from "@/components/page-shell";
 import { formatCompactDate } from "@/lib/format";
 import { pageMetadata } from "@/lib/og";
 import { listPublishedPosts } from "@/lib/posts";
@@ -28,11 +29,7 @@ export default async function ArchivePage() {
   const years = [...byYear.keys()].sort((a, b) => b.localeCompare(a));
 
   return (
-    <div className="shell">
-      <p className="eyebrow">Archive / 归档</p>
-      <h1 className="page-title">归档</h1>
-      <p className="page-sub">共 {posts.length} 篇</p>
-
+    <PageShell title="归档" description={`共 ${posts.length} 篇文章`}>
       {years.length === 0 ? (
         <p className="empty-state">还没有任何文章。</p>
       ) : (
@@ -44,9 +41,7 @@ export default async function ArchivePage() {
                 {(byYear.get(year) ?? []).map((post) => (
                   <li key={post.id}>
                     <time>{formatCompactDate(post.publishedAt)}</time>
-                    <Link
-                      href={`/${encodeURIComponent(post.slug)}`}
-                    >
+                    <Link href={`/${encodeURIComponent(post.slug)}`}>
                       {post.title}
                     </Link>
                   </li>
@@ -56,6 +51,6 @@ export default async function ArchivePage() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

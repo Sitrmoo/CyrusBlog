@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PageShell } from "@/components/page-shell";
 import { pageMetadata } from "@/lib/og";
 import { listTags } from "@/lib/posts";
 
@@ -15,10 +16,7 @@ export default async function TagsPage() {
   const tags = await listTags();
 
   return (
-    <div className="shell">
-      <p className="eyebrow">Tags / 标签</p>
-      <h1 className="page-title">标签</h1>
-
+    <PageShell title="标签" description="按标签浏览全部文章。">
       {tags.length === 0 ? (
         <p className="empty-state">还没有任何标签。</p>
       ) : (
@@ -35,6 +33,6 @@ export default async function TagsPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

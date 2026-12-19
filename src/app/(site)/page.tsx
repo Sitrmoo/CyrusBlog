@@ -10,33 +10,48 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="hero">
+      <section className="blog-hero">
         <div className="shell">
-          <p className="eyebrow">Blog / 日志</p>
-          <h1 className="display">
-            {SITE.name}
-            <span className="display-latin">{SITE.latin}</span>
-          </h1>
-          <p className="tagline">{SITE.tagline}</p>
+          <div className="blog-hero-inner animate-fade-in-up">
+            <div
+              className="dot-pattern blog-hero-dots is-left"
+              aria-hidden="true"
+            />
+            <div
+              className="dot-pattern blog-hero-dots is-right"
+              aria-hidden="true"
+            />
+            <h1 className="blog-hero-title">{SITE.name}</h1>
+            <p className="blog-hero-sub">{SITE.subtitle}</p>
+          </div>
         </div>
       </section>
 
-      <section className="shell" style={{ paddingTop: "2.5rem" }}>
-        <p className="section-title">最近写的</p>
-        {posts.length > 0 ? (
-          <PostList posts={posts} />
-        ) : (
-          <p className="empty-state">
-            {isDatabaseConfigured() ? (
-              <>还没有发布的文章。到 <code>/admin</code> 写第一篇。</>
-            ) : (
-              <>
-                还没有连接数据库。把 Neon 的连接串填进 <code>.env</code> 的{" "}
-                <code>DATABASE_URL</code>，再执行 <code>pnpm db:push</code>。
-              </>
-            )}
-          </p>
-        )}
+      <section className="shell">
+        <div className="section-head animate-fade-in-up animation-delay-200">
+          <span className="section-label">
+            <span className="section-label-index">01</span>
+            文章
+          </span>
+          <span className="dotted-leader" aria-hidden="true" />
+        </div>
+
+        <div className="animate-fade-in-up animation-delay-300">
+          {posts.length > 0 ? (
+            <PostList posts={posts} />
+          ) : (
+            <p className="empty-state">
+              {isDatabaseConfigured() ? (
+                <>还没有发布的文章。到 <code>/admin</code> 写第一篇。</>
+              ) : (
+                <>
+                  还没有连接数据库。把 Neon 的连接串填进 <code>.env</code> 的{" "}
+                  <code>DATABASE_URL</code>，再执行 <code>pnpm db:push</code>。
+                </>
+              )}
+            </p>
+          )}
+        </div>
       </section>
     </>
   );
