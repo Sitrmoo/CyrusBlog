@@ -395,6 +395,60 @@ hr {
   color: var(--ink);
 }
 
+/* 文前提示：在正文之前，由作者填写的说明。不受文章自定义 CSS 影响。 */
+
+.post-preface {
+  margin: 0 0 2.4rem;
+  padding: 1.05rem 1.25rem 1.1rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--ink);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.85;
+}
+
+.post-preface-label {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.post-preface-body > *:first-child {
+  margin-top: 0;
+}
+
+.post-preface-body > *:last-child {
+  margin-bottom: 0;
+}
+
+.post-preface-body p {
+  margin: 0 0 0.7em;
+}
+
+.post-preface-body a {
+  color: inherit;
+}
+
+.post-preface-body blockquote {
+  margin: 0.8em 0;
+  padding-left: 0.9em;
+  border-left: 2px solid var(--line-strong);
+  color: var(--ink-muted);
+}
+
+.post-preface-body code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: rgba(33, 31, 28, 0.055);
+  padding: 0.12em 0.4em;
+  border-radius: 4px;
+}
+
 /* 正文排版 */
 
 .post-content {

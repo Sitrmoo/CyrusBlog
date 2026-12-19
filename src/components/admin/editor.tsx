@@ -23,6 +23,7 @@ type FormState = {
   title: string;
   slug: string;
   excerpt: string;
+  preface: string;
   body: string;
   coverImage: string;
   tags: string;
@@ -36,6 +37,7 @@ type Status = "clean" | "dirty" | "saving" | "saved" | "error";
 
 const EMPTY_PREVIEW: PreviewResponse = {
   blocks: [],
+  prefaceHtml: "",
   scopedCss: "",
   cssProblems: [],
 };
@@ -45,6 +47,7 @@ function initialForm(post: AdminPost): FormState {
     title: post.draft.title,
     slug: post.slug,
     excerpt: post.draft.excerpt,
+    preface: post.draft.preface,
     body: post.draft.body,
     coverImage: post.draft.coverImage ?? "",
     tags: post.draft.tags.join(", "),
@@ -101,6 +104,7 @@ export function Editor({ post }: { post: AdminPost }) {
       title: form.title,
       slug: form.slug,
       excerpt: form.excerpt,
+      preface: form.preface,
       body: form.body,
       coverImage: form.coverImage,
       tags: parseTags(form.tags),
@@ -141,6 +145,7 @@ export function Editor({ post }: { post: AdminPost }) {
           headers: { "content-type": "application/json" },
           body: JSON.stringify({
             body: form.body,
+            preface: form.preface,
             customCss: form.customCss,
             cssEnabled: form.cssEnabled,
           }),
@@ -352,6 +357,27 @@ export function Editor({ post }: { post: AdminPost }) {
 
           <label className="field">
             <span className="field-label">
+              文前提示（可选）
+              <span className="mono" style={{ textTransform: "none" }}>
+                显示在正文之前
+              </span>
+            </span>
+            <textarea
+              className="textarea"
+              rows={3}
+              value={form.preface}
+              onChange={(event) =>
+                setForm((prev) => ({ ...prev, preface: event.target.value }))
+              }
+              placeholder="写点在正文之前想说的话，支持 Markdown。留空则不显示。"
+            />
+            <p className="hint">
+              不受文章自定义 CSS 影响，始终清晰可读。
+            </p>
+          </label>
+
+          <label className="field">
+            <span className="field-label">
               正文 · Markdown
               <span className="mono" style={{ textTransform: "none" }}>
                 插入卡片：<code>:::post slug</code>
@@ -533,6 +559,16 @@ export function Editor({ post }: { post: AdminPost }) {
 
               {preview.scopedCss ? (
                 <style dangerouslySetInnerHTML={{ __html: preview.scopedCss }} />
+              ) : null}
+
+              {preview.prefaceHtml ? (
+                <aside className="post-preface" aria-label="文前提示">
+                  <p className="post-preface-label">写在前面</p>
+                  <div
+                    className="post-preface-body"
+                    dangerouslySetInnerHTML={{ __html: preview.prefaceHtml }}
+                  />
+                </aside>
               ) : null}
 
               <div className="post-content">

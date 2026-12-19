@@ -5,6 +5,7 @@ import { Prose } from "@/components/prose";
 import { formatDate, readingTime } from "@/lib/format";
 import { getPublishedPost, listPublishedSlugs } from "@/lib/posts";
 import { socialImage } from "@/lib/og";
+import { renderMarkdown } from "@/lib/markdown";
 import { SITE } from "@/lib/site";
 
 /**
@@ -38,12 +39,12 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `/posts/${post.slug}` },
+    alternates: { canonical: `/${post.slug}` },
     openGraph: {
       type: "article",
       title,
       description,
-      url: `${SITE.url}/posts/${post.slug}`,
+      url: `${SITE.url}/${post.slug}`,
       siteName: SITE.name,
       locale: SITE.locale,
       publishedTime: post.publishedAt?.toISOString(),
@@ -66,8 +67,14 @@ export default async function PostPage({ params }: PageProps) {
 
   const cssHref =
     post.cssEnabled && post.customCss.trim().length > 0
-      ? `/posts/${encodeURIComponent(post.slug)}/custom.css`
+      ? `/${encodeURIComponent(post.slug)}/custom.css`
       : null;
+
+  // 文前提示走同一条 Markdown 管线（含消毒），但放在 .post-content 之外，
+  // 所以文章自定义 CSS 不会影响它——提示应该始终清晰可读。
+  const prefaceHtml = post.preface.trim()
+    ? await renderMarkdown(post.preface)
+    : null;
 
   return (
     <article className="article">
@@ -112,6 +119,16 @@ export default async function PostPage({ params }: PageProps) {
 
       {cssHref ? (
         <link rel="stylesheet" href={cssHref} precedence="default" />
+      ) : null}
+
+      {prefaceHtml ? (
+        <aside className="post-preface" aria-label="文前提示">
+          <p className="post-preface-label">写在前面</p>
+          <div
+            className="post-preface-body"
+            dangerouslySetInnerHTML={{ __html: prefaceHtml }}
+          />
+        </aside>
       ) : null}
 
       <Prose source={post.body} />

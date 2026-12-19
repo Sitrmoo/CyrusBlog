@@ -45,6 +45,7 @@ model Revision {
 
   title          String
   excerpt        String  @default("")
+  preface        String  @default("")
   body           String  @default("")
   coverImage     String?
   tags           String[] @default([])

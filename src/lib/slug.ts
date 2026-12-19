@@ -24,3 +24,25 @@ export function slugFromTitle(title: string): string {
 export function withSuffix(slug: string, n: number): string {
   return n <= 1 ? slug : `${slug}-${n}`;
 }
+
+/**
+ * 站点静态路由占用的名字。
+ *
+ * 文章在根路径 /<slug>，所以如果 slug 撞上 /about、/archive、/tags 这些
+ * 固定路由，文章会永远被静态路由抢走（Next 的路由优先级：静态 > 动态）。
+ * 这类 slug 在保存和发布时都要拒绝。
+ */
+export const RESERVED_SLUGS: readonly string[] = [
+  "about",
+  "archive",
+  "tags",
+  "admin",
+  "api",
+  "posts",
+  "login",
+  "logout",
+];
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED_SLUGS.includes(slug.toLowerCase());
+}

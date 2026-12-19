@@ -12,6 +12,7 @@ type SeedPost = {
   excerpt: string;
   tags: string[];
   body: string;
+  preface?: string;
   coverImage?: string;
   cssEnabled?: boolean;
   customCss?: string;
@@ -26,6 +27,8 @@ const posts: SeedPost[] = [
     excerpt:
       "在被信息流喂了几年之后，我想把想清楚的东西放在一个自己说了算的地方。",
     tags: ["随笔"],
+    preface:
+      "这篇文章写于一个下雨的下午。如果你是在别处看到它的，欢迎来 **blog.sitrmoo.com** 坐坐。",
     publish: true,
     publishedAt: "2026-11-02T10:00:00+08:00",
     body: `写作这件事，最难的不是写，而是**决定写在哪里**。
@@ -153,6 +156,7 @@ for (const post of posts) {
   const content = {
     title: post.title,
     excerpt: post.excerpt,
+    preface: post.preface ?? "",
     body: post.body,
     tags: post.tags,
     coverImage: post.coverImage ?? null,

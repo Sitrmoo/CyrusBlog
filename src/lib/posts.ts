@@ -21,6 +21,7 @@ export type PostSummary = {
 
 export type PostDetail = PostSummary & {
   body: string;
+  preface: string;
   customCss: string;
   cssEnabled: boolean;
   seoTitle: string | null;
@@ -85,6 +86,7 @@ export async function getPublishedPost(
             id: true,
             title: true,
             excerpt: true,
+            preface: true,
             tags: true,
             coverImage: true,
             version: true,
@@ -111,6 +113,7 @@ export async function getPublishedPost(
       publishedAt: post.publishedAt,
       version: revision.version,
       body: revision.body,
+      preface: revision.preface,
       customCss: revision.customCss,
       cssEnabled: revision.cssEnabled,
       seoTitle: revision.seoTitle,
@@ -209,6 +212,7 @@ export async function getCardData(slug: string): Promise<CardData> {
 export type RevisionContent = {
   title: string;
   excerpt: string;
+  preface: string;
   body: string;
   coverImage: string | null;
   tags: string[];
@@ -222,6 +226,7 @@ export function contentSignature(content: RevisionContent): string {
   return JSON.stringify([
     content.title,
     content.excerpt,
+    content.preface,
     content.body,
     content.coverImage,
     content.tags,
@@ -269,6 +274,7 @@ export async function getAdminPost(id: string): Promise<AdminPost | null> {
     createdAt: revision.createdAt,
     title: revision.title,
     excerpt: revision.excerpt,
+    preface: revision.preface,
     body: revision.body,
     coverImage: revision.coverImage,
     tags: revision.tags,

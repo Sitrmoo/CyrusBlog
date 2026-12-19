@@ -18,7 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ];
 
   const postEntries: MetadataRoute.Sitemap = posts.map((post) => ({
-    url: `${SITE.url}/posts/${encodeURIComponent(post.slug)}`,
+    url: `${SITE.url}/${encodeURIComponent(post.slug)}`,
     lastModified: post.publishedAt,
     changeFrequency: "monthly",
     priority: 0.8,

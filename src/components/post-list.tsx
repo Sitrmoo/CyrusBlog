@@ -12,7 +12,7 @@ export function PostList({ posts }: { posts: PostSummary[] }) {
           </time>
           <div>
             <h2>
-              <Link href={`/posts/${encodeURIComponent(post.slug)}`}>
+              <Link href={`/${encodeURIComponent(post.slug)}`}>
                 {post.title}
               </Link>
             </h2>

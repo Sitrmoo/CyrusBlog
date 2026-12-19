@@ -21,7 +21,7 @@ export function PostCard({ data }: { data: CardData }) {
 
   return (
     <Link
-      href={`/posts/${encodeURIComponent(data.slug)}`}
+      href={`/${encodeURIComponent(data.slug)}`}
       className="embed-card"
     >
       <div className="embed-label">站内文章</div>

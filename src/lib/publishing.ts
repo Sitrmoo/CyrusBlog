@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { PrismaClient } from "@/generated/prisma/client";
-import { normalizeSlug } from "@/lib/slug";
+import { isReservedSlug, normalizeSlug } from "@/lib/slug";
 
 /**
  * 发布领域逻辑。
@@ -18,6 +18,7 @@ export type DraftPayload = {
   title: string;
   slug: string;
   excerpt: string;
+  preface: string;
   body: string;
   coverImage: string;
   tags: string[];
@@ -44,6 +45,7 @@ const draftSchema = z.object({
   title: z.string().max(200),
   slug: z.string().max(120),
   excerpt: z.string().max(600),
+  preface: z.string().max(4000).default(""),
   body: z.string().max(300_000),
   coverImage: z.string().max(2048),
   tags: z.array(z.string().max(40)).max(12),
@@ -57,6 +59,7 @@ function collectContent(
   source: {
     title: string;
     excerpt: string;
+    preface: string;
     body: string;
     coverImage: string | null;
     tags: string[];
@@ -75,6 +78,7 @@ function collectContent(
     isLive: extra.isLive ?? false,
     title: source.title,
     excerpt: source.excerpt,
+    preface: source.preface,
     body: source.body,
     coverImage: source.coverImage,
     tags: source.tags,
@@ -106,6 +110,9 @@ export async function saveDraftContent(
   if (!draft) return { ok: false, error: "草稿不存在。" };
 
   const slug = normalizeSlug(data.slug) || post.slug;
+  if (isReservedSlug(slug)) {
+    return { ok: false, error: `「${slug}」是站点保留路径，换一个 slug。` };
+  }
   const clash = await db.post.findFirst({
     where: { slug, NOT: { id: postId } },
     select: { id: true },
@@ -120,6 +127,7 @@ export async function saveDraftContent(
       data: {
         title: data.title,
         excerpt: data.excerpt,
+        preface: data.preface,
         body: data.body,
         coverImage: data.coverImage || null,
         tags: data.tags,
@@ -147,6 +155,10 @@ export async function publishPost(
 
   const draft = post.revisions.find((revision) => revision.kind === "DRAFT");
   if (!draft) return { ok: false, error: "草稿不存在。" };
+
+  if (isReservedSlug(post.slug)) {
+    return { ok: false, error: `「${post.slug}」是站点保留路径，不能发布。` };
+  }
 
   if (!draft.title.trim() || !draft.body.trim()) {
     return { ok: false, error: "标题和正文都不能为空。" };
@@ -240,6 +252,7 @@ export async function restoreRevisionToDraft(
     data: {
       title: revision.title,
       excerpt: revision.excerpt,
+      preface: revision.preface,
       body: revision.body,
       coverImage: revision.coverImage,
       tags: revision.tags,

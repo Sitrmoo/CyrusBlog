@@ -45,7 +45,7 @@ export default async function ArchivePage() {
                   <li key={post.id}>
                     <time>{formatCompactDate(post.publishedAt)}</time>
                     <Link
-                      href={`/posts/${encodeURIComponent(post.slug)}`}
+                      href={`/${encodeURIComponent(post.slug)}`}
                     >
                       {post.title}
                     </Link>

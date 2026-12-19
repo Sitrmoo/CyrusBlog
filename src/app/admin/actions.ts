@@ -96,8 +96,8 @@ function revalidatePost(slug: string): void {
   revalidatePath("/");
   revalidatePath("/archive");
   revalidatePath("/tags");
-  revalidatePath(`/posts/${slug}`);
-  revalidatePath(`/posts/${slug}/custom.css`);
+  revalidatePath(`/${slug}`);
+  revalidatePath(`/${slug}/custom.css`);
   revalidatePath("/rss.xml");
   revalidatePath("/sitemap.xml");
 }

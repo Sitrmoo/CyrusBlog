@@ -40,6 +40,12 @@
 8. **卡片指令是块级的**：`:::post <slug>`，独占一行，代码围栏内不生效。
    加入新指令时同步更新 `splitBlocks` 与 `scripts/check.ts`。
 
+8.5 **文章 URL 在根路径**（`/[slug]`）。新增顶层静态路由时，必须同步把它加入
+   `lib/slug.ts` 的 `RESERVED_SLUGS`，否则同名文章会被静态路由吃掉。
+
+8.6 **文前提示（`preface`）渲染在 `.post-content` 之外**，不受文章自定义 CSS 影响；
+   走的是 `renderMarkdown`（已消毒），不要另写一套渲染。
+
 9. **不要在 `prisma migrate` 之外改表结构**；迁移不放构建步骤里（并发构建会抢锁）。
 
 10. **读路径要能降级。** 新增公开查询请用 `safeQuery`，数据库挂了应该渲染空状态，

@@ -119,6 +119,16 @@ pnpm verify     # 集成测试：发布 / 撤销 / 恢复 / 校验（需要可�
 
 因为线上轨只增不改，**回滚永远不需要担心「改坏了回不去」**。
 
+### 文章地址与文前提示
+
+文章在**根路径**：`<slug>`，没有 `/posts/` 前缀；自定义样式表在 `/<slug>/custom.css`。
+因为 `/about`、`/archive`、`/tags`、`/admin`、`/api` 等固定路由优先匹配，
+这些名字被列为保留 slug，保存或发布时会拒绝。
+
+「文前提示」是写在正文之前的一段话（支持 Markdown），在后台编辑器的
+「文前提示（可选）」里填。它渲染在 `.post-content` 之外，所以**不受文章自定义 CSS 影响**；
+留空则不显示。
+
 ### 站内文章卡片
 
 在正文里单独一行写：
@@ -175,7 +185,7 @@ python scripts/make-og.py --out public/demo-cover.png \
   外部 `url()`、`position: fixed|sticky`、脚本型表达式。
 - 通过校验后整段包进 `@scope (.post-content) to (.embed-card)`：
   只能影响正文，**到卡片为止**，碰不到导航、后台、其他页面。
-- 以 `/posts/<slug>/custom.css` 独立资源下发，CSP 可以保持 `style-src 'self'`。
+- 以 `/<slug>/custom.css` 独立资源下发，CSP 可以保持 `style-src 'self'`。
 - 想临时关掉全站自定义 CSS：后台底部「应急开关」，或设 `custom_css_enabled=false`。
 
 推荐的写法是先只用变量和类名，不够用再写选择器：
@@ -191,10 +201,10 @@ h2 { color: #b45309; }
 
 | 路由 | 策略 |
 | --- | --- |
-| `/posts/[slug]` | 静态生成 + `revalidate = 3600`，发布时 `revalidatePath` 精准失效 |
+| `/[slug]` | 静态生成 + `revalidate = 3600`，发布时 `revalidatePath` 精准失效 |
 | `/` | `revalidate = 60` |
 | `/tags`、`/archive` | `revalidate = 300` |
-| `/posts/[slug]/custom.css` | CDN `s-maxage=300`，发布时一并失效 |
+| `/[slug]/custom.css` | CDN `s-maxage=300`，发布时一并失效 |
 | `/admin/*` | 全动态，永不缓存 |
 
 这样设计的意图是：**读者读到的东西几乎都命中 CDN，函数只在内容变化时跑。**
@@ -209,8 +219,8 @@ h2 { color: #b45309; }
 ```
 src/
   app/
-    (site)/            公开站点（自己的 header/footer）
-    posts/[slug]/custom.css/   自定义 CSS 独立资源
+    (site)/            公开站点（自己的 header/footer），[slug] 即文章页
+    [slug]/custom.css/ 自定义 CSS 独立资源
     admin/             后台（同源、独立样式、独立布局）
     rss.xml/ sitemap.ts robots.ts
   components/          展示组件

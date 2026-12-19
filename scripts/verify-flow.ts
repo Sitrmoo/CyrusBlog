@@ -39,6 +39,7 @@ const base = {
   title: "验证用文章",
   slug,
   excerpt: "摘要",
+  preface: "文前提示",
   body: "第一版正文",
   coverImage: "",
   tags: ["测试"],
@@ -61,6 +62,7 @@ let revisions = await db.revision.findMany({ where: { postId: post.id } });
 let live = revisions.filter((r) => r.kind === "PUBLISHED" && r.isLive);
 assert.equal(live.length, 1, "应当只有一条线上修订");
 assert.equal(live[0].body, "第一版正文");
+assert.equal(live[0].preface, "文前提示", "文前提示随发布写入快照");
 
 let record = await db.post.findUnique({ where: { id: post.id } });
 assert.ok(record?.publishedAt, "publishedAt 应被写入");
@@ -116,13 +118,18 @@ const draftAfter =
   (await db.revision.findFirst({ where: { postId: post.id, kind: "DRAFT" } }));
 assert.equal(draftAfter?.body, "第一版正文");
 assert.equal(draftAfter?.title, "验证用文章");
+assert.equal(draftAfter?.preface, "文前提示", "恢复历史版本也带上文前提示");
 
 console.log("8) 空标题不允许发布");
 await saveDraftContent(db, post.id, { ...base, title: "" });
 const rejected = await publishPost(db, post.id);
 assert.equal(rejected.ok, false);
 
-console.log("9) 清理");
+console.log("9) 保留路径不允许作为 slug");
+const reserved = await saveDraftContent(db, post.id, { ...base, slug: "about" });
+assert.equal(reserved.ok, false);
+
+console.log("10) 清理");
 await db.post.delete({ where: { id: post.id } });
 const gone = await db.post.findUnique({ where: { slug } });
 assert.equal(gone, null);

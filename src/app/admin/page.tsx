@@ -106,7 +106,7 @@ export default async function AdminDashboard() {
               <div className="post-row-actions">
                 {post.liveVersion !== null ? (
                   <Link
-                    href={`/posts/${encodeURIComponent(post.slug)}`}
+                    href={`/${encodeURIComponent(post.slug)}`}
                     className="btn btn-sm"
                     target="_blank"
                   >

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { validateCustomCss } from "../src/lib/custom-css";
 import { renderMarkdown, splitBlocks } from "../src/lib/markdown";
-import { normalizeSlug } from "../src/lib/slug";
+import { isReservedSlug, normalizeSlug } from "../src/lib/slug";
 
 /**
  * 纯逻辑冒烟测试：不连数据库、不启 Next。
@@ -126,6 +126,13 @@ await test("中文 slug 保留", () => {
 
 await test("slug 去掉标点", () => {
   assert.equal(normalizeSlug("Hello, World!"), "hello-world");
+});
+
+await test("保留路径被识别", () => {
+  assert.equal(isReservedSlug("about"), true);
+  assert.equal(isReservedSlug("archive"), true);
+  assert.equal(isReservedSlug("Tags"), true);
+  assert.equal(isReservedSlug("my-post"), false);
 });
 
 /* --- 口令 ----------------------------------------------------------- */

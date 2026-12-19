@@ -17,7 +17,7 @@ export async function GET() {
 
   const items = posts
     .map((post) => {
-      const url = `${SITE.url}/posts/${encodeURIComponent(post.slug)}`;
+      const url = `${SITE.url}/${encodeURIComponent(post.slug)}`;
       return [
         "    <item>",
         `      <title>${escapeXml(post.title)}</title>`,
