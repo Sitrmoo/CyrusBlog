@@ -83,6 +83,15 @@ export default async function PostPage({ params }: PageProps) {
       </Link>
 
       <header className="article-header">
+        {post.coverImage ? (
+          // 封面固定 1200:630 比例，原图不符合就居中裁剪（object-fit: cover）。
+          // 来自外部图床，用原生 img 避免额外授权配置。
+          <figure className="article-cover-frame">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img className="article-cover" src={post.coverImage} alt="" />
+          </figure>
+        ) : null}
+
         <h1>{post.title}</h1>
         <div className="article-meta">
           <time dateTime={post.publishedAt?.toISOString() ?? undefined}>
@@ -109,12 +118,6 @@ export default async function PostPage({ params }: PageProps) {
             </>
           ) : null}
         </div>
-
-        {post.coverImage ? (
-          // 封面来自外部图床，用原生 img 避免额外授权配置
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className="article-cover" src={post.coverImage} alt="" />
-        ) : null}
       </header>
 
       {cssHref ? (

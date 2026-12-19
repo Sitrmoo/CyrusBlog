@@ -1,5 +1,6 @@
+import { GlassBackground } from "@/components/glass-background";
+import { GlassNavbar } from "@/components/glass-navbar";
 import { SiteFooter } from "@/components/site-footer";
-import { SiteHeader } from "@/components/site-header";
 
 export default function SiteLayout({
   children,
@@ -8,7 +9,8 @@ export default function SiteLayout({
 }) {
   return (
     <>
-      <SiteHeader />
+      <GlassBackground />
+      <GlassNavbar />
       <main className="site-main">{children}</main>
       <SiteFooter />
     </>
