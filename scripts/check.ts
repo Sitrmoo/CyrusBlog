@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { validateCustomCss } from "../src/lib/custom-css";
 import { renderMarkdown, splitBlocks } from "../src/lib/markdown";
+import { pageItems } from "../src/lib/pagination";
 import { isReservedSlug, normalizeSlug } from "../src/lib/slug";
 
 /**
@@ -132,7 +133,26 @@ await test("保留路径被识别", () => {
   assert.equal(isReservedSlug("about"), true);
   assert.equal(isReservedSlug("archive"), true);
   assert.equal(isReservedSlug("Tags"), true);
+  assert.equal(isReservedSlug("page"), true);
   assert.equal(isReservedSlug("my-post"), false);
+});
+
+await test("分页序列：页数少时全部显示", () => {
+  assert.deepEqual(pageItems(2, 5), [1, 2, 3, 4, 5]);
+});
+
+await test("分页序列：中间用省略号", () => {
+  const items = pageItems(5, 12);
+  assert.equal(items[0], 1);
+  assert.equal(items[items.length - 1], 12);
+  assert.ok(items.includes("ellipsis"));
+  assert.ok(items.includes(5));
+});
+
+await test("分页序列：最后一页不越界", () => {
+  const items = pageItems(12, 12);
+  assert.equal(items[items.length - 1], 12);
+  assert.ok(items.every((item) => item === "ellipsis" || (item >= 1 && item <= 12)));
 });
 
 /* --- 口令 ----------------------------------------------------------- */

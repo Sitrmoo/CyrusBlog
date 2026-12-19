@@ -23,8 +23,7 @@ export default function AboutPage() {
           或者一些没什么用但很好看的页面。
         </p>
         <p>
-          博客是自己搭的：Next.js、Postgres 和一堆手写的 CSS。
-          没有评论系统，想找我可以写信。
+          可以通过hi@sitrmoo.com联系我。
         </p>
         <p className="mono" style={{ marginTop: "2.5rem" }}>
           {SITE.url.replace(/^https?:\/\//, "")}

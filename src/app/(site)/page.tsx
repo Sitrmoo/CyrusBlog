@@ -1,12 +1,19 @@
-import { isDatabaseConfigured } from "@/lib/db";
-import { PostList } from "@/components/post-list";
-import { listPublishedPosts } from "@/lib/posts";
+import { PostIndex } from "@/components/post-index";
+import {
+  POSTS_PER_PAGE,
+  countPublishedPosts,
+  listPublishedPosts,
+} from "@/lib/posts";
 import { SITE } from "@/lib/site";
 
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const posts = await listPublishedPosts();
+  const [posts, total] = await Promise.all([
+    listPublishedPosts(POSTS_PER_PAGE),
+    countPublishedPosts(),
+  ]);
+  const totalPages = Math.max(1, Math.ceil(total / POSTS_PER_PAGE));
 
   return (
     <>
@@ -27,32 +34,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="shell">
-        <div className="section-head animate-fade-in-up animation-delay-200">
-          <span className="section-label">
-            <span className="section-label-index">01</span>
-            文章
-          </span>
-          <span className="dotted-leader" aria-hidden="true" />
-        </div>
-
-        <div className="animate-fade-in-up animation-delay-300">
-          {posts.length > 0 ? (
-            <PostList posts={posts} />
-          ) : (
-            <p className="empty-state">
-              {isDatabaseConfigured() ? (
-                <>还没有发布的文章。到 <code>/admin</code> 写第一篇。</>
-              ) : (
-                <>
-                  还没有连接数据库。把 Neon 的连接串填进 <code>.env</code> 的{" "}
-                  <code>DATABASE_URL</code>，再执行 <code>pnpm db:push</code>。
-                </>
-              )}
-            </p>
-          )}
-        </div>
-      </section>
+      <PostIndex posts={posts} currentPage={1} totalPages={totalPages} />
     </>
   );
 }

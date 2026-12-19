@@ -94,6 +94,7 @@ export async function createPostAction(): Promise<void> {
 /** 发布/撤销后一次性失效所有受影响的页面。 */
 function revalidatePost(slug: string): void {
   revalidatePath("/");
+  revalidatePath("/page/[page]", "page");
   revalidatePath("/archive");
   revalidatePath("/tags");
   revalidatePath(`/${slug}`);

@@ -59,16 +59,29 @@ function toSummary(row: {
   };
 }
 
-export async function listPublishedPosts(limit = 60): Promise<PostSummary[]> {
+/** 首页每页展示的文章数。 */
+export const POSTS_PER_PAGE = 10;
+
+export async function listPublishedPosts(
+  limit = 60,
+  offset = 0,
+): Promise<PostSummary[]> {
   return safeQuery(async (db) => {
     const rows = await db.revision.findMany({
       where: { kind: "PUBLISHED", isLive: true },
       orderBy: [{ post: { publishedAt: "desc" } }, { createdAt: "desc" }],
       take: limit,
+      skip: offset,
       select: summarySelect,
     });
     return rows.map(toSummary);
   }, []);
+}
+
+export async function countPublishedPosts(): Promise<number> {
+  return safeQuery(async (db) => {
+    return db.revision.count({ where: { kind: "PUBLISHED", isLive: true } });
+  }, 0);
 }
 
 export async function getPublishedPost(

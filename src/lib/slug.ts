@@ -36,6 +36,7 @@ export const RESERVED_SLUGS: readonly string[] = [
   "about",
   "archive",
   "tags",
+  "page",
   "admin",
   "api",
   "posts",
