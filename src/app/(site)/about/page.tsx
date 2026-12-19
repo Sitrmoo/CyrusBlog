@@ -15,8 +15,12 @@ export default function AboutPage() {
       <div className="post-content about-content">
         <p>{SITE.tagline}</p>
         <p>
-          这里是一个很安静的地方，主要写三件事：写代码时想明白的道理、
-          读了之后放不下的东西、以及偶尔出现的、没什么用但很好看的页面。
+          笔者还在学习技术，所以这里更多的是一些生活随笔。
+          在有灵感时或许会记录在这里，可能很久才更新一次。
+        </p>
+        <p>
+          偶尔也会写点写代码时想明白的道理、读了之后放不下的东西，
+          或者一些没什么用但很好看的页面。
         </p>
         <p>
           博客是自己搭的：Next.js、Postgres 和一堆手写的 CSS。

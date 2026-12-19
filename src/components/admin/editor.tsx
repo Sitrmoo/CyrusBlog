@@ -407,7 +407,7 @@ export function Editor({ post }: { post: AdminPost }) {
 
           <label className="field">
             <span className="field-label">
-              正文 · Markdown
+              正文
               <span className="mono" style={{ textTransform: "none" }}>
                 插入卡片：<code>:::post slug</code>
               </span>
@@ -494,11 +494,6 @@ export function Editor({ post }: { post: AdminPost }) {
               spellCheck={false}
               placeholder={".post-content h2 {\n  color: #c2410c;\n}"}
             />
-            <p className="hint">
-              作用域固定在正文容器内，且到卡片处截止。禁止外部
-              <code>url()</code>、<code>@import</code>、
-              <code>position: fixed</code>。
-            </p>
 
             {preview.cssProblems.length > 0 ? (
               <div className="notice notice-warn" style={{ marginTop: "0.6rem" }}>
