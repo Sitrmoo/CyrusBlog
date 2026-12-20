@@ -33,25 +33,27 @@ export function PostList({ posts }: { posts: PostSummary[] }) {
                 ) : null}
               </div>
 
-              <time
-                className="post-card-date"
-                dateTime={post.publishedAt?.toISOString() ?? undefined}
-              >
-                {formatCompactDate(post.publishedAt)}
-              </time>
-
-              {post.coverImage ? (
-                <Link
-                  href={href}
-                  className="post-card-cover"
-                  aria-hidden="true"
-                  tabIndex={-1}
+              <div className="post-card-side">
+                <time
+                  className="post-card-date"
+                  dateTime={post.publishedAt?.toISOString() ?? undefined}
                 >
-                  {/* 缩略图固定 16:9，居中裁剪 */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={post.coverImage} alt="" loading="lazy" />
-                </Link>
-              ) : null}
+                  {formatCompactDate(post.publishedAt)}
+                </time>
+
+                {post.coverImage ? (
+                  <Link
+                    href={href}
+                    className="post-card-cover"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                  >
+                    {/* 缩略图固定 16:9，居中裁剪 */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={post.coverImage} alt="" loading="lazy" />
+                  </Link>
+                ) : null}
+              </div>
             </article>
           </li>
         );
