@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { validateCustomCss } from "../src/lib/custom-css";
-import { renderMarkdown, splitBlocks } from "../src/lib/markdown";
+import { renderBody, renderMarkdown, splitBlocks } from "../src/lib/markdown";
 import { pageItems } from "../src/lib/pagination";
 import { isReservedSlug, normalizeSlug } from "../src/lib/slug";
 
@@ -48,6 +48,51 @@ await test("围栏结束后卡片指令恢复生效", () => {
   const source = ["```", "code", "```", "", ":::post after-fence"].join("\n");
   const blocks = splitBlocks(source);
   assert.equal(blocks.at(-1)?.type, "post-card");
+});
+
+/* --- 居右块 -------------------------------------------------------- */
+
+await test(":::right 块被切成居右块", () => {
+  const source = ["前文", "", ":::right", "—— 流月", ":::", "", "后文"].join("\n");
+  const blocks = splitBlocks(source);
+  assert.equal(blocks.length, 3);
+  assert.equal(blocks[1].type, "markdown");
+  if (blocks[1].type === "markdown") {
+    assert.equal(blocks[1].align, "right");
+    assert.equal(blocks[1].source, "—— 流月");
+  }
+});
+
+await test(":::right 块里的代码围栏不提前结束块", () => {
+  const source = [":::right", "落款", "```md", ":::", "```", ":::"].join("\n");
+  const blocks = splitBlocks(source);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, "markdown");
+  if (blocks[0].type === "markdown") {
+    assert.equal(blocks[0].align, "right");
+    assert.match(blocks[0].source, /```md/);
+    assert.match(blocks[0].source, /落款/);
+  }
+});
+
+await test("代码块里的 :::right 不会被识别", () => {
+  const source = ["```md", ":::right", "x", ":::", "```"].join("\n");
+  const blocks = splitBlocks(source);
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].type, "markdown");
+  if (blocks[0].type === "markdown") {
+    assert.equal(blocks[0].align, undefined);
+  }
+});
+
+await test("renderBody 保留居右标记", async () => {
+  const rendered = await renderBody(":::right\n—— 流月\n:::");
+  assert.equal(rendered.length, 1);
+  assert.equal(rendered[0].type, "html");
+  if (rendered[0].type === "html") {
+    assert.equal(rendered[0].align, "right");
+    assert.match(rendered[0].html, /—— 流月/);
+  }
 });
 
 /* --- 自定义 CSS ---------------------------------------------------- */

@@ -7,7 +7,7 @@ export type {
 export type LoginState = { error?: string } | null;
 
 export type PreviewBlock =
-  | { kind: "html"; html: string }
+  | { kind: "html"; html: string; align?: "right" }
   | { kind: "card"; data: import("@/lib/posts").CardData };
 
 export type PreviewResponse = {

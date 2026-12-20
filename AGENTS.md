@@ -38,8 +38,9 @@
 7. **自定义 CSS 必须经过 `validateCustomCss`。** 不校验就直接下发等于把 XSS 相邻面
    打开。`@scope (.post-content) to (.embed-card)` 这个边界不能为了「效果更自由」而放宽。
 
-8. **卡片指令是块级的**：`:::post <slug>`，独占一行，代码围栏内不生效。
-   加入新指令时同步更新 `splitBlocks` 与 `scripts/check.ts`。
+8. **块级指令**：`:::post <slug>`（站内卡片）与 `:::right ... :::`（居右块），
+   都独占一行、代码围栏内不生效。加入新指令时同步更新 `splitBlocks` 与
+   `scripts/check.ts`。
 
 8.5 **文章 URL 在根路径**（`/[slug]`）。新增顶层静态路由时，必须同步把它加入
    `lib/slug.ts` 的 `RESERVED_SLUGS`，否则同名文章会被静态路由吃掉。

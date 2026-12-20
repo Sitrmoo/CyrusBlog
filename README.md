@@ -140,6 +140,20 @@ pnpm verify     # 集成测试：发布（原地覆盖）/ 校验（需要可用
 
 > 注意：卡片是**段落级**元素，不能和文字同排。代码块里的 `:::post` 不会被识别。
 
+### 文字居右（落款）
+
+想让一段文字（例如落款）居右，用 `:::right` 和 `:::` 包起来，里面照常写 Markdown：
+
+```markdown
+:::right
+—— 流月
+:::
+```
+
+`:::right` 和结尾的 `:::` 都要独占一行；块里的段落会自动取消首行缩进并整体靠右。
+别忘了写结尾的 `:::`（否则从 `:::right` 到文末都会居右）。块内可以写普通 Markdown，
+但不能再嵌套 `:::post` 卡片；代码块里的 `:::right` 不会生效（和卡片指令一样）。
+
 ### 分享卡片（OG / X）
 
 规则只有一条：**文章有封面图就用封面图，没有就用站点通用图**。
@@ -186,11 +200,13 @@ python scripts/make-og.py --out public/demo-cover.png \
 - 以 `/<slug>/custom.css` 独立资源下发，CSP 可以保持 `style-src 'self'`。
 - 想临时关掉全站自定义 CSS：后台底部「应急开关」，或设 `custom_css_enabled=false`。
 
-推荐的写法是先只用变量和类名，不够用再写选择器：
+**可用的元素、类名、ID、数据属性和限制，见 [docs/custom-css.md](./docs/custom-css.md)。**
+
+推荐的写法是先只用变量和元素选择器，不够用再写更具体的选择器：
 
 ```css
-h2 { color: #b45309; }
-.post-content strong { background: linear-gradient(transparent 60%, #fde68a 60%); }
+:scope h2 { color: #b45309; }
+:scope strong { background: linear-gradient(transparent 60%, #fde68a 60%); }
 ```
 
 ---
@@ -243,6 +259,7 @@ scripts/               hash-password / check
 - **搜索未做**。文章量小时先靠标签与归档；需要时再加 Pagefind。
 - **登录节流是进程内的**。Serverless 多实例下不是严格安全边界，
   真正的防线是长口令 + scrypt 成本。
-- **CSP 尚未配置**。自定义 CSS 已按 `style-src 'self'` 设计，但需要你在
-  `next.config.ts` 或中间件里补上完整策略。
+- **严格 CSP 尚未做**。当前是静态 CSP（为了保住 ISR，`script-src` / `style-src`
+  含 `'unsafe-inline'`），`next.config.ts` 里已配置；要更严格需要 nonce（会变成
+  动态渲染）或实验性的 SRI。
 - **数据库不可用时页面降级为空状态**而不是报错。这是有意的可用性取舍。

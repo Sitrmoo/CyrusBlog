@@ -532,6 +532,7 @@ export function Editor({ post }: { post: AdminPost }) {
                     block.kind === "html" ? (
                       <div
                         key={index}
+                        className={block.align === "right" ? "text-right" : undefined}
                         dangerouslySetInnerHTML={{ __html: block.html }}
                       />
                     ) : (

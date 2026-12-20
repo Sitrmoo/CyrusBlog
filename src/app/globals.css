@@ -109,6 +109,19 @@ hr {
   border-radius: 2px;
 }
 
+/* 只给读屏软件看的内容（脚注标题等） */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 /* ==========================================================================
    版式组件
    ——工具类直接对齐个人站点（me/app/globals.css）
@@ -932,6 +945,15 @@ hr {
 .post-content li > p,
 .post-content blockquote p,
 .post-content .footnotes p {
+  text-indent: 0;
+}
+
+/* :::right 区块：文字整体居右（用于落款），里面段落不缩进 */
+.post-content .text-right {
+  text-align: right;
+}
+
+.post-content .text-right p {
   text-indent: 0;
 }
 

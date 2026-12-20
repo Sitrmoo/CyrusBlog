@@ -33,7 +33,7 @@ export async function POST(request: Request) {
 
   for (const block of rendered) {
     if (block.type === "html") {
-      blocks.push({ kind: "html", html: block.html });
+      blocks.push({ kind: "html", html: block.html, align: block.align });
     } else {
       blocks.push({ kind: "card", data: await getCardData(block.slug) });
     }

@@ -75,32 +75,51 @@ export async function renderMarkdown(source: string): Promise<string> {
 /* ------------------------------------------------------------------ */
 
 export type MarkdownBlock =
-  | { type: "markdown"; source: string }
+  | { type: "markdown"; source: string; align?: "right" }
   | { type: "post-card"; slug: string };
 
 /**
- * 一行独立的 `:::post <slug>` 就是一张站内文章卡片。
+ * 块级指令（必须独占一行，代码围栏里不生效）：
+ *   :::post <slug>   一张站内文章卡片
+ *   :::right ... ::: 一块居右的 Markdown（写落款用）
  *
  * 之所以在「块」这一层切分、而不是写 remark 插件：
  *   - 卡片是段落级元素，本来就该和正文并列；
  *   - 不进入 Markdown 的语法树，sanitize 就不会把它当不可信 HTML 处理；
- *   - 代码块里的 `:::post` 不会被误触发（见下面的围栏状态）。
+ *   - 代码块里的 `:::post` / `:::right` 不会被误触发（见下面的围栏状态）。
  */
 const CARD_DIRECTIVE = /^\s{0,3}:::\s*post\s+(\S+)\s*$/i;
+const RIGHT_DIRECTIVE = /^\s{0,3}:::\s*right\s*$/i;
+const BLOCK_CLOSE = /^\s{0,3}:::\s*$/;
 const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
+
+function trimBlock(lines: string[]): string {
+  return lines.join("\n").replace(/^\n+|\n+$/g, "");
+}
 
 export function splitBlocks(source: string): MarkdownBlock[] {
   const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const blocks: MarkdownBlock[] = [];
   let buffer: string[] = [];
   let fence: string | null = null;
+  // 正在收集一块 :::right 的内容；null 表示不在居右块里。
+  let right: string[] | null = null;
 
-  const flush = () => {
-    const text = buffer.join("\n").replace(/^\n+|\n+$/g, "");
+  const flushMarkdown = () => {
+    const text = trimBlock(buffer);
     if (text.trim().length > 0) {
       blocks.push({ type: "markdown", source: text });
     }
     buffer = [];
+  };
+
+  const flushRight = () => {
+    if (right === null) return;
+    const text = trimBlock(right);
+    if (text.trim().length > 0) {
+      blocks.push({ type: "markdown", source: text, align: "right" });
+    }
+    right = null;
   };
 
   for (const line of lines) {
@@ -109,23 +128,36 @@ export function splitBlocks(source: string): MarkdownBlock[] {
       const marker = fenceMatch[1].charAt(0);
       if (fence === null) fence = marker;
       else if (fence === marker) fence = null;
-      buffer.push(line);
+      (right ?? buffer).push(line);
       continue;
     }
 
     if (fence === null) {
-      const card = line.match(CARD_DIRECTIVE);
-      if (card) {
-        flush();
-        blocks.push({ type: "post-card", slug: card[1] });
+      if (right === null) {
+        const card = line.match(CARD_DIRECTIVE);
+        if (card) {
+          flushMarkdown();
+          blocks.push({ type: "post-card", slug: card[1] });
+          continue;
+        }
+
+        if (RIGHT_DIRECTIVE.test(line)) {
+          flushMarkdown();
+          right = [];
+          continue;
+        }
+      } else if (BLOCK_CLOSE.test(line)) {
+        flushRight();
         continue;
       }
     }
 
-    buffer.push(line);
+    (right ?? buffer).push(line);
   }
 
-  flush();
+  // 没写结束的 ::: 时，把剩余内容也当作居右块，避免悄悄丢内容。
+  flushRight();
+  flushMarkdown();
   return blocks;
 }
 
@@ -135,7 +167,11 @@ export async function renderBody(source: string) {
   const rendered = await Promise.all(
     blocks.map(async (block) =>
       block.type === "markdown"
-        ? { type: "html" as const, html: await renderMarkdown(block.source) }
+        ? {
+            type: "html" as const,
+            html: await renderMarkdown(block.source),
+            align: block.align,
+          }
         : { type: "post-card" as const, slug: block.slug },
     ),
   );

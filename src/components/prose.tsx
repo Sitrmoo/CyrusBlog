@@ -17,6 +17,7 @@ export async function Prose({ source }: { source: string }) {
         block.type === "html" ? (
           <div
             key={index}
+            className={block.align === "right" ? "text-right" : undefined}
             dangerouslySetInnerHTML={{ __html: block.html }}
           />
         ) : (
