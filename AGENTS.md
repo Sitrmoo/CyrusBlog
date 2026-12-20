@@ -22,8 +22,9 @@
 2. **线上内容只有一个来源**：`Revision` 中 `kind = PUBLISHED` 且 `isLive = true` 的那一条。
    任何公开查询都不得读取 `kind = DRAFT`。草稿泄漏是设计事故，不是 bug。
 
-3. **发布 = 新增快照，不是原地改写。** 不要 `update` 已发布的 Revision；
-   要改就新增一条 `version + 1` 并把旧的 `isLive` 置 false，二者必须在同一个事务里。
+3. **不做版本历史。** 每条 Post 固定只有一条 `DRAFT` 和一条 `PUBLISHED`
+   （schema 上有 `@@unique([postId, kind])`）。发布时用草稿内容原地覆盖那唯一一条
+   `PUBLISHED`，不要新增快照或 `version` 记录。用户明确不需要回滚。
 
 4. **`src/lib` 里除 `db.ts`/`posts.ts` 外不得 import Prisma。**
    客户端组件只能 `import type` 从 `lib/posts` 取类型（否则 Prisma 会被打进浏览器包）。
@@ -70,14 +71,14 @@
 pnpm check      # 卡片切分 / CSS 校验 / Markdown 消毒 / 口令哈希
 pnpm typecheck
 pnpm build
-pnpm verify     # 发布 / 撤销 / 恢复 的集成测试（需要数据库）
+pnpm verify     # 发布（原地覆盖）/ 校验 的集成测试（需要数据库）
 ```
 
 如果需要人工确认渲染效果：`pnpm dev` → `/admin` → 打开任意文章 → 右侧预览。
 
 ## 已知未做（不要顺手加）
 
-评论、图片上传、全文搜索、多用户、CSP 完整策略、暗色模式。
+评论、图片上传、全文搜索、多用户、暗色模式、严格 CSP（nonce/SRI）、文章版本历史/回滚。
 这些都有明确的接入点，但都不在第一版范围内。
 
 <!-- BEGIN:nextjs-agent-rules -->

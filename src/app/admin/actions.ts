@@ -13,12 +13,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import {
-  publishPost,
-  restoreRevisionToDraft,
-  saveDraftContent,
-  undoPublish,
-} from "@/lib/publishing";
+import { publishPost, saveDraftContent } from "@/lib/publishing";
 import { SETTING_KEYS, setSetting } from "@/lib/settings";
 import type { DraftPayload, LoginState, PublishResult, SaveResult } from "./types";
 
@@ -83,7 +78,7 @@ export async function createPostAction(): Promise<void> {
     data: {
       slug: `untitled-${suffix}`,
       revisions: {
-        create: { kind: "DRAFT", version: 0, title: "无标题" },
+        create: { kind: "DRAFT", title: "无标题" },
       },
     },
   });
@@ -91,7 +86,7 @@ export async function createPostAction(): Promise<void> {
   redirect(`/admin/posts/${post.id}`);
 }
 
-/** 发布/撤销后一次性失效所有受影响的页面。 */
+/** 发布/删除后一次性失效所有受影响的页面。 */
 function revalidatePost(slug: string): void {
   revalidatePath("/");
   revalidatePath("/page/[page]", "page");
@@ -133,31 +128,6 @@ export async function publishAction(postId: string): Promise<PublishResult> {
     if (post) revalidatePost(post.slug);
   }
   return result;
-}
-
-export async function undoPublishAction(
-  postId: string,
-): Promise<PublishResult> {
-  await assertAdmin();
-  const db = getDb();
-
-  const result = await undoPublish(db, postId);
-  if (result.ok) {
-    const post = await db.post.findUnique({
-      where: { id: postId },
-      select: { slug: true },
-    });
-    if (post) revalidatePost(post.slug);
-  }
-  return result;
-}
-
-export async function restoreRevisionAction(
-  postId: string,
-  revisionId: string,
-): Promise<SaveResult> {
-  await assertAdmin();
-  return restoreRevisionToDraft(getDb(), postId, revisionId);
 }
 
 export async function deletePostAction(postId: string): Promise<void> {

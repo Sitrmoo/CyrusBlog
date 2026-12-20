@@ -9,9 +9,9 @@ import { isReservedSlug, normalizeSlug } from "@/lib/slug";
  * Server Action 只负责「鉴权 + 调这里 + 失效缓存」。
  *
  * 不变量（每个函数都必须维持）：
- *   1. 一条 Post 最多只有一条 isLive=true 的 PUBLISHED 修订；
- *   2. 已发布的修订是只读快照，永不原地修改；
- *   3. 草稿是唯一可写的那条修订。
+ *   1. 每条 Post 固定只有一条 DRAFT 和一条 PUBLISHED 修订（schema 唯一约束保证）；
+ *   2. 草稿是唯一可写的那条修订；
+ *   3. 发布时用草稿内容原地覆盖 PUBLISHED，不保留历史版本，也不支持回滚。
  */
 
 export type DraftPayload = {
@@ -40,7 +40,6 @@ export type SaveResult = {
 export type PublishResult = {
   ok: boolean;
   error?: string;
-  version?: number | null;
 };
 
 const draftSchema = z.object({
@@ -58,27 +57,22 @@ const draftSchema = z.object({
   publishedAt: z.string().nullable().optional(),
 });
 
-function collectContent(
-  source: {
-    title: string;
-    excerpt: string;
-    preface: string;
-    body: string;
-    coverImage: string | null;
-    tags: string[];
-    customCss: string;
-    cssEnabled: boolean;
-    seoTitle: string | null;
-    seoDescription: string | null;
-  },
-  postId: string,
-  extra: { kind: "DRAFT" | "PUBLISHED"; version: number; isLive?: boolean },
-) {
+type RevisionContentSource = {
+  title: string;
+  excerpt: string;
+  preface: string;
+  body: string;
+  coverImage: string | null;
+  tags: string[];
+  customCss: string;
+  cssEnabled: boolean;
+  seoTitle: string | null;
+  seoDescription: string | null;
+};
+
+/** 把一条修订里「内容」相关的字段抽出来，用于覆盖另一条修订。 */
+function contentOf(source: RevisionContentSource) {
   return {
-    postId,
-    kind: extra.kind,
-    version: extra.version,
-    isLive: extra.isLive ?? false,
     title: source.title,
     excerpt: source.excerpt,
     preface: source.preface,
@@ -165,11 +159,11 @@ export async function publishPost(
 ): Promise<PublishResult> {
   const post = await db.post.findUnique({
     where: { id: postId },
-    include: { revisions: true },
+    include: { revisions: { where: { kind: "DRAFT" } } },
   });
   if (!post) return { ok: false, error: "文章不存在。" };
 
-  const draft = post.revisions.find((revision) => revision.kind === "DRAFT");
+  const draft = post.revisions.at(0);
   if (!draft) return { ok: false, error: "草稿不存在。" };
 
   if (isReservedSlug(post.slug)) {
@@ -180,22 +174,14 @@ export async function publishPost(
     return { ok: false, error: "标题和正文都不能为空。" };
   }
 
-  const nextVersion =
-    post.revisions
-      .filter((revision) => revision.kind === "PUBLISHED")
-      .reduce((max, revision) => Math.max(max, revision.version), 0) + 1;
+  const content = contentOf(draft);
 
+  // 只有一条 PUBLISHED：有就原地覆盖，没有才创建。不会产生新版本记录。
   await db.$transaction([
-    db.revision.updateMany({
-      where: { postId, kind: "PUBLISHED" },
-      data: { isLive: false },
-    }),
-    db.revision.create({
-      data: collectContent(draft, postId, {
-        kind: "PUBLISHED",
-        version: nextVersion,
-        isLive: true,
-      }),
+    db.revision.upsert({
+      where: { postId_kind: { postId, kind: "PUBLISHED" } },
+      update: { ...content, isLive: true },
+      create: { postId, kind: "PUBLISHED", isLive: true, ...content },
     }),
     db.post.update({
       where: { id: postId },
@@ -203,81 +189,5 @@ export async function publishPost(
     }),
   ]);
 
-  return { ok: true, version: nextVersion };
-}
-
-/** 撤销：把「线上」这一票还给上一版；没有上一版就等于下线。 */
-export async function undoPublish(
-  db: PrismaClient,
-  postId: string,
-): Promise<PublishResult> {
-  const post = await db.post.findUnique({
-    where: { id: postId },
-    include: {
-      revisions: {
-        where: { kind: "PUBLISHED" },
-        orderBy: { version: "desc" },
-      },
-    },
-  });
-  if (!post) return { ok: false, error: "文章不存在。" };
-
-  const live = post.revisions.find((revision) => revision.isLive);
-  if (!live) return { ok: false, error: "当前没有线上版本。" };
-
-  const previous = post.revisions.find(
-    (revision) => revision.version < live.version,
-  );
-
-  await db.$transaction([
-    db.revision.update({
-      where: { id: live.id },
-      data: { isLive: false },
-    }),
-    ...(previous
-      ? [
-          db.revision.update({
-            where: { id: previous.id },
-            data: { isLive: true },
-          }),
-        ]
-      : []),
-  ]);
-
-  return { ok: true, version: previous?.version ?? null };
-}
-
-/** 把历史快照复制回草稿。线上不受影响，仍需再发布。 */
-export async function restoreRevisionToDraft(
-  db: PrismaClient,
-  postId: string,
-  revisionId: string,
-): Promise<SaveResult> {
-  const revision = await db.revision.findFirst({
-    where: { id: revisionId, postId },
-  });
-  if (!revision) return { ok: false, error: "版本不存在。" };
-
-  const draft = await db.revision.findFirst({
-    where: { postId, kind: "DRAFT" },
-  });
-  if (!draft) return { ok: false, error: "草稿不存在。" };
-
-  await db.revision.update({
-    where: { id: draft.id },
-    data: {
-      title: revision.title,
-      excerpt: revision.excerpt,
-      preface: revision.preface,
-      body: revision.body,
-      coverImage: revision.coverImage,
-      tags: revision.tags,
-      customCss: revision.customCss,
-      cssEnabled: revision.cssEnabled,
-      seoTitle: revision.seoTitle,
-      seoDescription: revision.seoDescription,
-    },
-  });
-
-  return { ok: true, savedAt: new Date().toISOString() };
+  return { ok: true };
 }

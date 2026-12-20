@@ -16,7 +16,6 @@ export type PostSummary = {
   tags: string[];
   coverImage: string | null;
   publishedAt: Date | null;
-  version: number;
 };
 
 export type PostDetail = PostSummary & {
@@ -34,7 +33,6 @@ const summarySelect = {
   excerpt: true,
   tags: true,
   coverImage: true,
-  version: true,
   post: { select: { slug: true, publishedAt: true } },
 } as const;
 
@@ -44,7 +42,6 @@ function toSummary(row: {
   excerpt: string;
   tags: string[];
   coverImage: string | null;
-  version: number;
   post: { slug: string; publishedAt: Date | null };
 }): PostSummary {
   return {
@@ -55,7 +52,6 @@ function toSummary(row: {
     tags: row.tags,
     coverImage: row.coverImage,
     publishedAt: row.post.publishedAt,
-    version: row.version,
   };
 }
 
@@ -102,7 +98,6 @@ export async function getPublishedPost(
             preface: true,
             tags: true,
             coverImage: true,
-            version: true,
             body: true,
             customCss: true,
             cssEnabled: true,
@@ -124,7 +119,6 @@ export async function getPublishedPost(
       tags: revision.tags,
       coverImage: revision.coverImage,
       publishedAt: post.publishedAt,
-      version: revision.version,
       body: revision.body,
       preface: revision.preface,
       customCss: revision.customCss,
@@ -253,7 +247,6 @@ export function contentSignature(content: RevisionContent): string {
 export type AdminRevision = RevisionContent & {
   id: string;
   kind: "DRAFT" | "PUBLISHED";
-  version: number;
   isLive: boolean;
   createdAt: Date;
 };
@@ -266,23 +259,19 @@ export type AdminPost = {
   publishedAt: Date | null;
   draft: AdminRevision;
   live: AdminRevision | null;
-  revisions: AdminRevision[];
   isDirty: boolean;
 };
 
 export async function getAdminPost(id: string): Promise<AdminPost | null> {
   const post = await getDb().post.findUnique({
     where: { id },
-    include: {
-      revisions: { orderBy: [{ kind: "asc" }, { version: "desc" }] },
-    },
+    include: { revisions: true },
   });
   if (!post) return null;
 
   const revisions: AdminRevision[] = post.revisions.map((revision) => ({
     id: revision.id,
     kind: revision.kind,
-    version: revision.version,
     isLive: revision.isLive,
     createdAt: revision.createdAt,
     title: revision.title,
@@ -312,7 +301,6 @@ export async function getAdminPost(id: string): Promise<AdminPost | null> {
     publishedAt: post.publishedAt,
     draft,
     live,
-    revisions: revisions.filter((revision) => revision.kind === "PUBLISHED"),
     isDirty: live ? contentSignature(live) !== contentSignature(draft) : true,
   };
 }
@@ -321,15 +309,16 @@ export type AdminPostRow = {
   id: string;
   slug: string;
   title: string;
-  updatedAt: Date;
+  createdAt: Date;
   publishedAt: Date | null;
-  liveVersion: number | null;
+  isPublished: boolean;
   isDirty: boolean;
 };
 
 export async function listAdminPosts(): Promise<AdminPostRow[]> {
   const posts = await getDb().post.findMany({
-    orderBy: { updatedAt: "desc" },
+    // 后台列表按文章创建时间排序，编辑旧文章不会让它跳到最前面。
+    orderBy: { createdAt: "desc" },
     include: { revisions: true },
   });
 
@@ -348,9 +337,9 @@ export async function listAdminPosts(): Promise<AdminPostRow[]> {
       id: post.id,
       slug: post.slug,
       title: draft.title || "（无标题）",
-      updatedAt: post.updatedAt,
+      createdAt: post.createdAt,
       publishedAt: post.publishedAt,
-      liveVersion: live?.version ?? null,
+      isPublished: live !== null,
       isDirty: live ? contentSignature(draft) !== contentSignature(live) : true,
     });
   }

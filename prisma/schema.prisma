@@ -1,14 +1,13 @@
-// 内容模型：双轨 + 追加式修订
+// 内容模型：草稿 + 线上双轨（不保留历史版本）
 //
-// 一条 Post 下挂着若干 Revision：
+// 一条 Post 下固定只有两条 Revision：
 //   - kind = DRAFT     只有一条，原地修改（自动保存覆盖它）
-//   - kind = PUBLISHED 每发布一次新增一条快照，isLive 标记线上正在服务的那一版
+//   - kind = PUBLISHED 只有一条，isLive=true；发布时用 DRAFT 的内容原地覆盖它
 //
-// 因此「草稿」「已发布」「回滚」都不需要额外的状态机：
+// 因此：
 //   - 编辑        -> 改 DRAFT
-//   - 发布        -> 用 DRAFT 克隆一条 PUBLISHED(version+1)，旧的 isLive=false
-//   - 撤销发布    -> 把上一条 PUBLISHED 的 isLive 置回 true
-//   - 恢复到旧版  -> 用旧快照克隆一条新的 PUBLISHED，历史保持只增不改
+//   - 发布        -> 用 DRAFT 的内容覆盖 PUBLISHED，不新增记录
+//   - 没有版本历史，也没有回滚；这样数据库里不会越积越多快照
 
 generator client {
   provider = "prisma-client"
@@ -40,7 +39,6 @@ model Revision {
   postId   String
   post     Post         @relation(fields: [postId], references: [id], onDelete: Cascade)
   kind     RevisionKind
-  version  Int
   isLive   Boolean      @default(false)
 
   title          String
@@ -56,8 +54,7 @@ model Revision {
 
   createdAt DateTime @default(now())
 
-  @@unique([postId, kind, version])
-  @@index([postId, kind])
+  @@unique([postId, kind])
   @@index([kind, isLive])
 }
 

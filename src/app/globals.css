@@ -663,6 +663,7 @@ hr {
 .post-card-cover {
   display: block;
   flex: none;
+  align-self: center;
   width: 9rem;
   aspect-ratio: 16 / 9;
   border: 1px solid var(--line);

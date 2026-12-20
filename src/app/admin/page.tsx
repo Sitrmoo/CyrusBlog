@@ -43,7 +43,7 @@ export default async function AdminDashboard() {
   }
 
   const cssEnabled = await isCustomCssGloballyEnabled();
-  const published = posts.filter((post) => post.liveVersion !== null).length;
+  const published = posts.filter((post) => post.isPublished).length;
   const drafts = posts.length - published;
 
   return (
@@ -92,19 +92,15 @@ export default async function AdminDashboard() {
                 </p>
                 <p className="post-row-meta">
                   <span>/{post.slug}</span>
-                  <span>
-                    {post.liveVersion === null
-                      ? "未发布"
-                      : `线上 v${post.liveVersion}`}
-                  </span>
-                  {post.isDirty && post.liveVersion !== null ? (
+                  <span>{post.isPublished ? "已发布" : "未发布"}</span>
+                  {post.isDirty && post.isPublished ? (
                     <span style={{ color: "#8a6420" }}>有未发布的修改</span>
                   ) : null}
-                  <span>更新于 {formatCompactDate(post.updatedAt)}</span>
+                  <span>创建于 {formatCompactDate(post.createdAt)}</span>
                 </p>
               </div>
               <div className="post-row-actions">
-                {post.liveVersion !== null ? (
+                {post.isPublished ? (
                   <Link
                     href={`/${encodeURIComponent(post.slug)}`}
                     className="btn btn-sm"

@@ -15,9 +15,7 @@ import type { AdminPost } from "@/lib/posts";
 import {
   deletePostAction,
   publishAction,
-  restoreRevisionAction,
   saveDraftAction,
-  undoPublishAction,
 } from "@/app/admin/actions";
 import type { PreviewResponse } from "@/app/admin/types";
 
@@ -76,15 +74,12 @@ export function Editor({ post }: { post: AdminPost }) {
   const [status, setStatus] = useState<Status>("clean");
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [liveVersion, setLiveVersion] = useState<number | null>(
-    post.live?.version ?? null,
-  );
+  const [isLive, setIsLive] = useState(post.live !== null);
   const [publishing, setPublishing] = useState(false);
-  const [toast, setToast] = useState<{ version: number | null } | null>(null);
+  const [toast, setToast] = useState(false);
   const [preview, setPreview] = useState<PreviewResponse>(EMPTY_PREVIEW);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [width, setWidth] = useState<"desktop" | "mobile">("desktop");
-  const [showHistory, setShowHistory] = useState(false);
 
   const mounted = useRef(false);
 
@@ -171,7 +166,7 @@ export function Editor({ post }: { post: AdminPost }) {
     };
   }, [form.body, form.customCss, form.cssEnabled]);
 
-  /* --- 发布 / 撤销 -------------------------------------------------- */
+  /* --- 发布 / 删除 -------------------------------------------------- */
 
   const handlePublish = useCallback(async () => {
     setPublishing(true);
@@ -183,10 +178,10 @@ export function Editor({ post }: { post: AdminPost }) {
 
     const result = await publishAction(post.id);
     if (result.ok) {
-      setLiveVersion(result.version ?? null);
-      setToast({ version: result.version ?? null });
+      setIsLive(true);
+      setToast(true);
       router.refresh();
-      window.setTimeout(() => setToast(null), 12_000);
+      window.setTimeout(() => setToast(false), 4000);
     } else {
       setStatus("error");
       setSaveError(result.error ?? "发布失败");
@@ -194,36 +189,11 @@ export function Editor({ post }: { post: AdminPost }) {
     setPublishing(false);
   }, [post.id, router, save]);
 
-  const handleUndo = useCallback(async () => {
-    const result = await undoPublishAction(post.id);
-    if (result.ok) {
-      setLiveVersion(result.version ?? null);
-      setToast(null);
-      router.refresh();
-    }
-  }, [post.id, router]);
-
   const handleDelete = useCallback(async () => {
-    const ok = window.confirm(
-      "删除后无法恢复，历史版本也会一起消失。确定删除？",
-    );
+    const ok = window.confirm("删除后无法恢复。确定删除？");
     if (!ok) return;
     await deletePostAction(post.id);
   }, [post.id]);
-
-  const handleRestore = useCallback(
-    async (revisionId: string) => {
-      const ok = window.confirm("把这个版本复制回草稿？线上不受影响，需再次发布。");
-      if (!ok) return;
-      const result = await restoreRevisionAction(post.id, revisionId);
-      if (result.ok) {
-        window.location.reload();
-      } else {
-        setSaveError(result.error ?? "恢复失败");
-      }
-    },
-    [post.id],
-  );
 
   /* --- 快捷键 ------------------------------------------------------ */
 
@@ -274,10 +244,10 @@ export function Editor({ post }: { post: AdminPost }) {
             ← 返回
           </Link>
           <span className={statusClass}>{statusLabel}</span>
-          {liveVersion === null ? (
-            <span className="status-pill">未发布</span>
+          {isLive ? (
+            <span className="status-pill is-live">已发布</span>
           ) : (
-            <span className="status-pill is-live">线上 v{liveVersion}</span>
+            <span className="status-pill">未发布</span>
           )}
         </div>
 
@@ -507,47 +477,6 @@ export function Editor({ post }: { post: AdminPost }) {
             ) : null}
           </div>
 
-          <div className="field">
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => setShowHistory((value) => !value)}
-            >
-              {showHistory ? "收起历史版本" : `历史版本（${post.revisions.length}）`}
-            </button>
-
-            {showHistory ? (
-              <div style={{ marginTop: "0.75rem" }}>
-                {post.revisions.length === 0 ? (
-                  <p className="hint">还没有发布过任何版本。</p>
-                ) : (
-                  post.revisions.map((revision) => (
-                    <div key={revision.id} className="revision-row">
-                      <div className="revision-row-main">
-                        <span className="mono">v{revision.version}</span>
-                        <span className="revision-row-title">
-                          {revision.title}
-                        </span>
-                        <span className="mono">
-                          {new Date(revision.createdAt).toLocaleString("zh-CN")}
-                        </span>
-                        {revision.isLive ? (
-                          <span className="status-pill is-live">线上</span>
-                        ) : null}
-                      </div>
-                      <button
-                        type="button"
-                        className="btn btn-sm"
-                        onClick={() => void handleRestore(revision.id)}
-                      >
-                        恢复到草稿
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            ) : null}
-          </div>
         </div>
 
         {/* 右：预览 */}
@@ -618,15 +547,7 @@ export function Editor({ post }: { post: AdminPost }) {
 
       {toast ? (
         <div className="toast" role="status">
-          <span>
-            已发布{toast.version !== null ? ` v${toast.version}` : ""}
-            {toast.version !== null && liveVersion !== null
-              ? " · 线上已更新"
-              : ""}
-          </span>
-          <button type="button" onClick={() => void handleUndo()}>
-            撤销
-          </button>
+          <span>已发布 · 线上已更新</span>
         </div>
       ) : null}
     </div>

@@ -11,19 +11,6 @@ export function PostList({ posts }: { posts: PostSummary[] }) {
         return (
           <li key={post.id}>
             <article className="post-card paper-card">
-              {post.coverImage ? (
-                <Link
-                  href={href}
-                  className="post-card-cover"
-                  aria-hidden="true"
-                  tabIndex={-1}
-                >
-                  {/* 缩略图固定 16:9，居中裁剪 */}
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={post.coverImage} alt="" loading="lazy" />
-                </Link>
-              ) : null}
-
               <div className="post-card-main">
                 <h2 className="post-card-title">
                   <Link href={href}>{post.title}</Link>
@@ -52,6 +39,19 @@ export function PostList({ posts }: { posts: PostSummary[] }) {
               >
                 {formatCompactDate(post.publishedAt)}
               </time>
+
+              {post.coverImage ? (
+                <Link
+                  href={href}
+                  className="post-card-cover"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                >
+                  {/* 缩略图固定 16:9，居中裁剪 */}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={post.coverImage} alt="" loading="lazy" />
+                </Link>
+              ) : null}
             </article>
           </li>
         );

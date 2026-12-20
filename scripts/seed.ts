@@ -168,7 +168,7 @@ for (const post of posts) {
     data: {
       slug: post.slug,
       revisions: {
-        create: { kind: "DRAFT", version: 0, ...content },
+        create: { kind: "DRAFT", ...content },
       },
     },
   });
@@ -179,7 +179,6 @@ for (const post of posts) {
         data: {
           postId: created.id,
           kind: "PUBLISHED",
-          version: 1,
           isLive: true,
           ...content,
         },
