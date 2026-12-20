@@ -254,7 +254,6 @@ export type AdminRevision = RevisionContent & {
 export type AdminPost = {
   id: string;
   slug: string;
-  createdAt: Date;
   updatedAt: Date;
   publishedAt: Date | null;
   draft: AdminRevision;
@@ -296,7 +295,6 @@ export async function getAdminPost(id: string): Promise<AdminPost | null> {
   return {
     id: post.id,
     slug: post.slug,
-    createdAt: post.createdAt,
     updatedAt: post.updatedAt,
     publishedAt: post.publishedAt,
     draft,
@@ -309,7 +307,6 @@ export type AdminPostRow = {
   id: string;
   slug: string;
   title: string;
-  createdAt: Date;
   publishedAt: Date | null;
   isPublished: boolean;
   isDirty: boolean;
@@ -317,8 +314,11 @@ export type AdminPostRow = {
 
 export async function listAdminPosts(): Promise<AdminPostRow[]> {
   const posts = await getDb().post.findMany({
-    // 后台列表按文章创建时间排序，编辑旧文章不会让它跳到最前面。
-    orderBy: { createdAt: "desc" },
+    // 后台按你设置的日期（publishedAt）排序；没设日期的草稿排在最后。
+    orderBy: [
+      { publishedAt: { sort: "desc", nulls: "last" } },
+      { id: "desc" },
+    ],
     include: { revisions: true },
   });
 
@@ -337,7 +337,6 @@ export async function listAdminPosts(): Promise<AdminPostRow[]> {
       id: post.id,
       slug: post.slug,
       title: draft.title || "（无标题）",
-      createdAt: post.createdAt,
       publishedAt: post.publishedAt,
       isPublished: live !== null,
       isDirty: live ? contentSignature(draft) !== contentSignature(live) : true,

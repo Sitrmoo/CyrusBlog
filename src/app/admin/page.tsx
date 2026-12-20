@@ -96,7 +96,11 @@ export default async function AdminDashboard() {
                   {post.isDirty && post.isPublished ? (
                     <span style={{ color: "#8a6420" }}>有未发布的修改</span>
                   ) : null}
-                  <span>创建于 {formatCompactDate(post.createdAt)}</span>
+                  <span>
+                    {post.publishedAt
+                      ? `日期 ${formatCompactDate(post.publishedAt)}`
+                      : "未设置日期"}
+                  </span>
                 </p>
               </div>
               <div className="post-row-actions">
