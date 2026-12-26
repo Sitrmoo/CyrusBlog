@@ -1,6 +1,7 @@
 import { validateCustomCss } from "@/lib/custom-css";
 import { getPublishedPost } from "@/lib/posts";
 import { isCustomCssGloballyEnabled } from "@/lib/settings";
+import { decodeRouteParam } from "@/lib/url";
 
 /**
  * 自定义 CSS 以独立资源下发。
@@ -14,7 +15,8 @@ export async function GET(
   _request: Request,
   { params }: { params: Promise<{ slug: string }> },
 ) {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const slug = decodeRouteParam(rawSlug);
 
   if (!(await isCustomCssGloballyEnabled())) {
     return cssResponse("");

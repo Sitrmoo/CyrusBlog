@@ -12,6 +12,7 @@
 import assert from "node:assert/strict";
 import { getDb } from "../src/lib/db";
 import { publishPost, saveDraftContent } from "../src/lib/publishing";
+import { getPublishedPost } from "../src/lib/posts";
 
 const db = getDb();
 const slug = "verify-flow-temp";
@@ -69,6 +70,14 @@ assert.equal(
   "发布会沿用草稿里设置的日期",
 );
 const firstPublishedAt = record.publishedAt;
+
+const upperLookup = await getPublishedPost(slug.toUpperCase());
+assert.equal(
+  upperLookup?.slug,
+  slug,
+  "slug 查询不区分大小写，并返回数据库里的规范 slug",
+);
+assert.equal(upperLookup?.body, "第一版正文");
 
 console.log("3) 改草稿但未发布，线上不受影响");
 await saveDraftContent(db, post.id, { ...base, body: "第二版正文" });

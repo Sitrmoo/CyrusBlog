@@ -3,6 +3,7 @@ import { validateCustomCss } from "../src/lib/custom-css";
 import { renderBody, renderMarkdown, splitBlocks } from "../src/lib/markdown";
 import { pageItems } from "../src/lib/pagination";
 import { isReservedSlug, normalizeSlug } from "../src/lib/slug";
+import { decodeRouteParam } from "../src/lib/url";
 
 /**
  * 纯逻辑冒烟测试：不连数据库、不启 Next。
@@ -198,6 +199,16 @@ await test("分页序列：最后一页不越界", () => {
   const items = pageItems(12, 12);
   assert.equal(items[items.length - 1], 12);
   assert.ok(items.every((item) => item === "ellipsis" || (item >= 1 && item <= 12)));
+});
+
+/* --- 路由参数 ------------------------------------------------------ */
+
+await test("路由参数解码：编码与明文都接受", () => {
+  assert.equal(decodeRouteParam(encodeURIComponent("随笔")), "随笔");
+  assert.equal(decodeRouteParam("随笔"), "随笔");
+  assert.equal(decodeRouteParam("postName1"), "postName1");
+  assert.equal(decodeRouteParam("100%"), "100%");
+  assert.equal(decodeRouteParam(encodeURIComponent("a b/c")), "a b/c");
 });
 
 /* --- 口令 ----------------------------------------------------------- */

@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Prose } from "@/components/prose";
 import { formatDate, readingTime } from "@/lib/format";
 import { getPublishedPost, listPublishedSlugs } from "@/lib/posts";
 import { socialImage } from "@/lib/og";
 import { renderMarkdown } from "@/lib/markdown";
 import { SITE } from "@/lib/site";
+import { decodeRouteParam } from "@/lib/url";
 
 /**
  * 文章页是静态生成的：构建期预渲染最近 100 篇，
@@ -26,7 +27,8 @@ export async function generateStaticParams() {
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const slug = decodeRouteParam(rawSlug);
   const post = await getPublishedPost(slug);
   if (!post) return { title: "文章不存在" };
 
@@ -63,9 +65,16 @@ export async function generateMetadata({
 }
 
 export default async function PostPage({ params }: PageProps) {
-  const { slug } = await params;
+  const { slug: rawSlug } = await params;
+  const slug = decodeRouteParam(rawSlug);
   const post = await getPublishedPost(slug);
   if (!post) notFound();
+
+  // 大小写不敏感：/PostName 能打开 /postname，但统一跳转到文章真正的 slug，
+  // 避免同一个页面出现多个可索引的地址。
+  if (slug !== post.slug) {
+    permanentRedirect(`/${encodeURIComponent(post.slug)}`);
+  }
 
   const cssHref =
     post.cssEnabled && post.customCss.trim().length > 0

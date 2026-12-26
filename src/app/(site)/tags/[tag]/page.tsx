@@ -3,6 +3,7 @@ import { PageShell } from "@/components/page-shell";
 import { PostList } from "@/components/post-list";
 import { pageMetadata } from "@/lib/og";
 import { listPostsByTag } from "@/lib/posts";
+import { decodeRouteParam } from "@/lib/url";
 
 export const revalidate = 300;
 
@@ -11,7 +12,8 @@ type PageProps = { params: Promise<{ tag: string }> };
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
-  const { tag } = await params;
+  const { tag: rawTag } = await params;
+  const tag = decodeRouteParam(rawTag);
   return pageMetadata({
     title: `#${tag}`,
     description: `标签 #${tag} 下的全部文章。`,
@@ -20,7 +22,8 @@ export async function generateMetadata({
 }
 
 export default async function TagPage({ params }: PageProps) {
-  const { tag } = await params;
+  const { tag: rawTag } = await params;
+  const tag = decodeRouteParam(rawTag);
   const posts = await listPostsByTag(tag);
 
   return (

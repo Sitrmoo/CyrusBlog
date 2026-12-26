@@ -48,6 +48,10 @@
 8.6 **文前提示（`preface`）渲染在 `.post-content` 之外**，不受文章自定义 CSS 影响；
    走的是 `renderMarkdown`（已消毒），不要另写一套渲染。
 
+8.7 **动态路由参数要解码。** Next 16 中 page 组件拿到的 params 是 percent-encoded 的
+   （`generateMetadata` 里可能已经解码）；统一用 `lib/url.ts` 的 `decodeRouteParam()`。
+   文章 slug 查询不区分大小写，地址不是规范 slug 时 308 跳转到规范地址。
+
 9. **不要在 `prisma migrate` 之外改表结构**；迁移不放构建步骤里（并发构建会抢锁）。
 
 10. **读路径要能降级。** 新增公开查询请用 `safeQuery`，数据库挂了应该渲染空状态，

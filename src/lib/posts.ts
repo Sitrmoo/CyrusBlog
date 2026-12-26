@@ -84,9 +84,12 @@ export async function getPublishedPost(
   slug: string,
 ): Promise<PostDetail | null> {
   return safeQuery(async (db) => {
-    const post = await db.post.findUnique({
-      where: { slug },
+    const post = await db.post.findFirst({
+      // 文章 slug 虽然保存时会转小写，但读者手输的 URL 可能大小写混杂；
+      // 查询时不区分大小写，页面再把地址重定向到规范的 slug。
+      where: { slug: { equals: slug, mode: "insensitive" } },
       select: {
+        slug: true,
         publishedAt: true,
         revisions: {
           where: { kind: "PUBLISHED", isLive: true },
@@ -113,7 +116,7 @@ export async function getPublishedPost(
 
     return {
       id: revision.id,
-      slug,
+      slug: post.slug,
       title: revision.title,
       excerpt: revision.excerpt,
       tags: revision.tags,
