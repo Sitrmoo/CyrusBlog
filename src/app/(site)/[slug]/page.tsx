@@ -30,7 +30,7 @@ export async function generateMetadata({
   const { slug: rawSlug } = await params;
   const slug = decodeRouteParam(rawSlug);
   const post = await getPublishedPost(slug);
-  if (!post) return { title: "文章不存在" };
+  if (!post) return { title: "404" };
 
   const title = post.seoTitle ?? post.title;
   const description = post.seoDescription ?? post.excerpt;

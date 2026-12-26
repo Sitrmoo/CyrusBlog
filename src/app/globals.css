@@ -1478,3 +1478,439 @@ hr {
   justify-content: center;
   color: var(--ink-faint);
 }
+
+/* ==========================================================================
+   404：时间线上的空刻度
+   ========================================================================== */
+
+.nf {
+  --nf-rail-width: clamp(1.25rem, 3vw, 2rem);
+  --nf-rail-gap: clamp(1rem, 2.4vw, 1.9rem);
+  position: relative;
+  overflow: hidden;
+  padding: clamp(1rem, 3vw, 2rem) 0 clamp(2.5rem, 8vw, 6rem);
+}
+
+.nf-stage {
+  position: relative;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: clamp(0.75rem, 2.5vw, 1.75rem) 0;
+}
+
+.nf-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.nf-dots {
+  position: absolute;
+  top: clamp(0.25rem, 2vw, 1.25rem);
+  width: clamp(4.5rem, 7vw, 6rem);
+  height: clamp(4rem, 6.5vw, 5.25rem);
+  opacity: 0;
+  animation:
+    nf-dots-in 1.5s var(--ease) 0.25s forwards,
+    nf-dots-drift 12s ease-in-out 1.75s infinite alternate;
+}
+
+.nf-dots-left {
+  left: clamp(-5.5rem, -6vw, -3.5rem);
+  -webkit-mask-image: linear-gradient(to right, #000, transparent);
+  mask-image: linear-gradient(to right, #000, transparent);
+}
+
+.nf-dots-right {
+  right: clamp(-5.5rem, -6vw, -3.5rem);
+  -webkit-mask-image: linear-gradient(to left, #000, transparent);
+  mask-image: linear-gradient(to left, #000, transparent);
+}
+
+.nf-hero {
+  display: flex;
+  align-items: stretch;
+  gap: var(--nf-rail-gap);
+}
+
+.nf-timeline {
+  position: relative;
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: var(--nf-rail-width);
+  padding: 0.35rem 0 0.15rem;
+}
+
+.nf-timeline-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    var(--line-strong) 7%,
+    var(--line) 72%,
+    transparent 100%
+  );
+  transform-origin: top;
+  animation: nf-line-draw 1.1s var(--ease) both;
+}
+
+.nf-timeline-line::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 40%;
+  background: linear-gradient(
+    180deg,
+    transparent,
+    rgba(33, 31, 28, 0.36),
+    transparent
+  );
+  animation: nf-line-flow 4.4s linear 1.2s infinite;
+}
+
+.nf-dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--bg);
+  opacity: 0;
+  animation: nf-dot-in 0.55s var(--ease) both;
+}
+
+.nf-dot-1 {
+  animation-delay: 0.12s;
+}
+
+.nf-dot-2 {
+  animation-delay: 0.28s;
+}
+
+.nf-dot-3 {
+  animation-delay: 0.44s;
+}
+
+.nf-dot-4 {
+  animation-delay: 0.6s;
+}
+
+.nf-empty {
+  position: relative;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  background: var(--bg);
+  opacity: 0;
+  animation:
+    nf-empty-in 0.7s var(--ease) 0.8s both,
+    nf-empty-breathe 2.8s ease-in-out 1.5s infinite;
+}
+
+.nf-ring {
+  position: absolute;
+  inset: -4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  opacity: 0;
+  animation: nf-ripple 2.8s ease-out 0.9s infinite;
+}
+
+.nf-ring:nth-child(2) {
+  animation-delay: 2.3s;
+}
+
+.nf-hero-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.nf-kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  letter-spacing: 0.18em;
+  color: var(--ink-muted);
+}
+
+.nf-code {
+  display: flex;
+  align-items: baseline;
+  margin-top: clamp(0.8rem, 2vw, 1.2rem);
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: clamp(6.5rem, 20vw, 14rem);
+  line-height: 0.78;
+  letter-spacing: -0.07em;
+  color: var(--ink);
+}
+
+.nf-digit {
+  display: inline-block;
+  transform-origin: 50% 85%;
+  animation:
+    nf-digit-in 0.95s var(--ease) both,
+    nf-float 6.4s ease-in-out infinite;
+}
+
+.nf-digit-1 {
+  animation-delay: 0.08s, 0.9s;
+}
+
+.nf-digit-2 {
+  animation-delay: 0.22s, 1.4s;
+}
+
+.nf-digit-3 {
+  animation-delay: 0.36s, 1.9s;
+}
+
+/* 中间的 0 做成空心，呼应时间线上的空刻度 */
+.nf-zero {
+  color: var(--ink);
+}
+
+@supports (-webkit-text-stroke: 2px #000) {
+  .nf-zero {
+    color: transparent;
+    -webkit-text-stroke: clamp(1.5px, 0.18vw, 2.4px) var(--ink);
+  }
+}
+
+.nf-copy {
+  margin-top: clamp(2.2rem, 5vw, 3.4rem);
+  margin-left: calc(var(--nf-rail-width) + var(--nf-rail-gap));
+  animation: nf-copy-in 0.9s var(--ease) 0.3s both;
+}
+
+.nf-title {
+  margin: 0;
+  max-width: 36rem;
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  font-weight: 900;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.nf-desc {
+  margin: 1rem 0 0;
+  max-width: 34rem;
+  color: var(--ink-soft);
+  font-size: clamp(0.95rem, 1.4vw, 1.05rem);
+  line-height: 1.95;
+}
+
+.nf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.35rem;
+  margin-top: clamp(1.8rem, 4vw, 2.5rem);
+}
+
+.nf-home {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.58rem 1.35rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 0.875rem;
+  text-decoration: none;
+  box-shadow: 0 10px 22px -14px rgba(33, 31, 28, 0.7);
+  transition:
+    transform 0.25s var(--ease),
+    background 0.2s var(--ease),
+    box-shadow 0.25s var(--ease);
+}
+
+.nf-home:hover {
+  transform: translateY(-2px);
+  background: var(--ink-soft);
+  box-shadow: 0 14px 28px -14px rgba(33, 31, 28, 0.75);
+}
+
+.nf-link {
+  padding-bottom: 0.14em;
+  border-bottom: 1px dashed var(--line-strong);
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition:
+    color 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+
+.nf-link:hover {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+
+@keyframes nf-line-draw {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes nf-line-flow {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(250%);
+  }
+}
+
+@keyframes nf-dot-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nf-empty-in {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes nf-empty-breathe {
+  0%,
+  100% {
+    border-color: var(--ink-soft);
+    box-shadow: 0 0 0 0 rgba(33, 31, 28, 0.14);
+  }
+  50% {
+    border-color: var(--ink);
+    box-shadow: 0 0 0 7px rgba(33, 31, 28, 0);
+  }
+}
+
+@keyframes nf-ripple {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.8);
+  }
+}
+
+@keyframes nf-digit-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes nf-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.05em);
+  }
+}
+
+@keyframes nf-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.7rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nf-dots-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.8rem);
+  }
+  to {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nf-dots-drift {
+  from {
+    opacity: 0.22;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0.38;
+    transform: translate3d(0.35rem, 0.8rem, 0);
+  }
+}
+
+@media (max-width: 1100px) {
+  .nf-dots {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .nf {
+    --nf-rail-width: 1.1rem;
+    --nf-rail-gap: 0.85rem;
+    padding-top: 0.5rem;
+  }
+
+  .nf-stage {
+    padding-top: 0.25rem;
+  }
+
+  .nf-timeline {
+    padding-top: 0.25rem;
+  }
+
+  .nf-dot {
+    width: 7px;
+    height: 7px;
+  }
+
+  .nf-empty {
+    width: 15px;
+    height: 15px;
+  }
+
+  .nf-title {
+    font-size: clamp(1.55rem, 6.5vw, 2.1rem);
+  }
+}

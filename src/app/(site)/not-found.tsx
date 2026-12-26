@@ -1,17 +1,11 @@
-import Link from "next/link";
-import { PageShell } from "@/components/page-shell";
+import type { Metadata } from "next";
+import { NotFoundContent } from "@/components/not-found-content";
+
+export const metadata: Metadata = {
+  title: "404",
+  description: "这一页，没有落在时间线上。",
+};
 
 export default function NotFound() {
-  return (
-    <PageShell
-      title="这里什么都没有"
-      description="也许链接写错了，也许这篇文章被我删掉了。"
-    >
-      <p>
-        <Link href="/" className="pill-button">
-          回到首页
-        </Link>
-      </p>
-    </PageShell>
-  );
+  return <NotFoundContent />;
 }
