@@ -5,64 +5,62 @@
 
 ## 作用范围
 
-后台勾选「启用自定义 CSS」后填写的样式，会被服务端校验，并整段包进：
+后台勾选「启用自定义 CSS」后填写的样式，会被服务端校验，并以独立文件
+`/<slug>/custom.css` 在**该文章页全局生效**。
 
-```css
-@scope (.post-content) to (.embed-card) {
-  /* 你写的 CSS */
-}
-```
+因此可以影响：
 
-因此：
+- 正文 `.post-content`、文章标题、封面、文前提示 `.post-preface`；
+- `:::post <slug>` 插入的站内卡片 `.embed-card`；
+- 导航 `.glass-header` / `.glass-nav`、页脚 `.site-footer`、
+  页面背景 `.glass-bg`，以及 `:root` 里的站点变量。
 
-- 只能影响**文章正文** `.post-content` 内部。
-- 影响不到文章标题、封面、文前提示、导航、页脚、后台，也影响不到首页、归档、标签和关于页。
-- `:::post <slug>` 插入的站内卡片（`.embed-card` 及其子元素）是作用域边界，
-  **不能**被自定义 CSS 选中或修改。
-- 作用域根节点 `.post-content` 本身要用 `:scope` 选择。直接写 `.post-content { ... }`
-  不会命中根节点（正文里一般也没有嵌套的 `.post-content`）。
-- 不支持 `@scope` 的旧浏览器会整段忽略自定义 CSS，正文退回默认样式。
+样式表只在该文章页加载，所以不会影响首页、归档、标签、关于页，
+也不会进入后台。后台预览会把同一份样式收进预览区：正文和变量效果
+能预览，导航、页脚等文章外元素在预览里不存在，相关选择器不会命中；
+`position: fixed / sticky` 在预览里会降级，避免盖住编辑器。
+
+裸写的元素选择器是全局的：`h2 { ... }` 会同时改到文章标题区和正文里的
+小节标题。只想改正文时请写 `.post-content h2 { ... }`。旧写法里的
+`:scope` 在文章页指向页面根元素，`:scope p` 仍能命中，但范围比以前大。
 
 正文里每个 Markdown 块外面还会包一层**没有 class 的 `<div>`**。所以不要用
-`:scope > h2` 这种直接子元素选择器，用 `h2` 或 `:scope h2` 就行。
+`.post-content > h2` 这种直接子元素选择器，用 `.post-content h2` 就行。
 
 > 正文里的原始 HTML 会被渲染管线清洗掉（标签不会输出），所以不能靠
 > `<div class="my-class">` 自己加 class / id。你只能改下面列出的既有结构。
 
 ## 怎么写
 
-自定义 CSS 已经在作用域内了，通常不用重复写 `.post-content`：
+推荐先改 `:root` 变量让整页一起变，再补具体选择器：
 
 ```css
-/* 直接写元素选择器 */
-h2 {
-  color: #b45309;
+:root {
+  --bg: #101418;
+  --ink: #e8e4da;
+  --accent: #d97706;
 }
 
-/* 想覆盖站点的默认样式时，建议加 :scope 前缀提高优先级 */
-:scope p {
-  text-indent: 0;
-}
-:scope h2 {
-  font-size: 1.75rem;
+.glass-nav {
+  background: rgba(16, 20, 24, 0.72);
 }
 
-/* 也可以先设置变量，再在规则里用 var() */
-:scope {
-  --accent: #b45309;
+.site-footer {
+  color: var(--ink-muted);
 }
-:scope blockquote {
+
+.post-content blockquote {
   border-left-color: var(--accent);
 }
 ```
 
-站点默认样式用的是 `.post-content xxx` 这种选择器。只写一个元素选择器（比如
-`p { text-indent: 0; }`）优先级比不过默认样式，可能不生效。要覆盖默认样式，请用
-`:scope` 前缀、更具体的选择器，或加 `!important`。
+站点默认样式用的是 `.post-content xxx` 这种选择器。只写一个元素选择器
+（比如 `p { text-indent: 0; }`）优先级比不过默认样式，可能不生效。
+要覆盖默认样式，请用更具体的选择器，或加 `!important`。
 
 ### 可用的 CSS 变量
 
-站点 `:root` 里的变量会继承进正文，可以直接 `var()`：
+站点 `:root` 里的变量可以直接 `var()`，也可以在自定义 CSS 里重新赋值，让整页一起变：
 
 | 变量 | 含义 |
 | --- | --- |
@@ -119,7 +117,7 @@ Markdown 会生成这些 HTML 元素，直接按元素名写选择器即可：
       </pre>
     </figure>
   </div>
-  <a class="embed-card" href="/some-post">...</a>  <!-- 作用域边界，不可改 -->
+  <a class="embed-card" href="/some-post">...</a>  <!-- 站内卡片，可改 -->
   <div class="text-right">                         <!-- :::right 区块 -->
     <p>—— 流月</p>
   </div>
@@ -138,11 +136,20 @@ Markdown 会生成这些 HTML 元素，直接按元素名写选择器即可：
 | `.footnotes` | 脚注区域的 `section` |
 | `.sr-only` | 脚注标题（`h2`），给屏幕阅读器用 |
 | `.data-footnote-backref` | 脚注末尾的 `↩` 返回链接 |
-| `.post-content` | 正文根节点；根节点本身请用 `:scope` |
+| `.post-content` | 正文根节点 |
 
-下面这些 class **存在但改不到**，因为它们在 `.embed-card` 边界之外：
+文章页外壳和卡片的 class 也可以改：
 
-`.embed-card`、`.embed-label`、`.embed-title`、`.embed-excerpt`、`.is-missing`。
+| 选择器 | 出现在哪里 |
+| --- | --- |
+| `.glass-header` / `.glass-nav` / `.glass-link` | 顶部玻璃导航 |
+| `.glass-brand` / `.glass-brand-text` | 导航里的站名 |
+| `.glass-bg` / `.glass-bg-dots` | 页面背景 |
+| `.site-main` | 页面主体容器 |
+| `.article` / `.article-header` / `.article-cover` | 文章容器、标题区、封面 |
+| `.post-preface` / `.post-preface-body` | 文前提示 |
+| `.embed-card` / `.embed-label` / `.embed-title` / `.embed-excerpt` | `:::post` 站内卡片 |
+| `.site-footer` / `.social-btn` | 页脚和社交按钮 |
 
 ## ID
 
@@ -184,14 +191,14 @@ Markdown 会生成这些 HTML 元素，直接按元素名写选择器即可：
 
 > 代码高亮**没有** `.shiki` 这样的 class；语言、主题都在 `data-*` 上。
 > 每个 token（`span`）的颜色是**行内 style**，普通 CSS 覆盖不了，
-> 要改的话需要 `!important`，例如 `:scope pre span { color: inherit !important; }`。
+> 要改的话需要 `!important`，例如 `.post-content pre span { color: inherit !important; }`。
 >
 > 站点默认样式把表格单元格统一设成了左对齐。想按 Markdown 里的 `:--` / `--:`
 > 对齐，需要自己补：
 >
 > ```css
-> :scope th[align="right"],
-> :scope td[align="right"] {
+> .post-content th[align="right"],
+> .post-content td[align="right"] {
 >   text-align: right;
 > }
 > ```
@@ -204,10 +211,10 @@ Markdown 会生成这些 HTML 元素，直接按元素名写选择器即可：
 - 禁止 `@import`、`@font-face`、`@charset`、`@namespace`、`@page`。
 - 禁止加载外部资源：`url()` 只允许 `data:` 和 `#` 开头的地址，其它一律拒绝。
   也就是说不能从外部引入字体或图片（正文图片请用 Markdown 的 `![]()`）。
-- 禁止 `position: fixed` / `position: sticky`、`behavior`、`-moz-binding`、
-  `expression()`、`javascript:`。
-- `@keyframes`、`@-webkit-keyframes`、`@property`、`@counter-style` 会被提到
-  `@scope` 外面（它们不能嵌在 `@scope` 里），所以动画名字是全局的，注意别撞名。
+- 禁止 `behavior`、`-moz-binding`、`expression()`、`javascript:`。
+- `position: fixed` / `position: sticky` 线上允许；后台预览里会降级，
+  避免盖住编辑器。
+- `@keyframes` 等动画名字是全局的，注意别和站点已有的撞名。
 - `@media`、`@supports`、`:hover`、`::before` / `::after` 都可以正常用。
 - 校验失败时样式不会下发，编辑器里会显示具体原因。
 
@@ -216,8 +223,8 @@ Markdown 会生成这些 HTML 元素，直接按元素名写选择器即可：
 
 ## 不能做的事
 
-- 改不到文章外面的任何东西（标题、封面、导航、页脚、后台等）。
-- 改不到 `:::post` 卡片。
+- 影响不到其他页面和后台：样式表只在该文章页加载。
 - 不能通过自定义 class / id 扩展结构。
 - 不能用 CSS 加载外部图片、字体。
 - 不能作为权限控制——后台访问控制仍在服务端。
+- 写坏了可以用后台底部的「应急开关」临时关掉全站自定义 CSS。

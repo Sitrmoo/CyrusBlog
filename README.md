@@ -1,148 +1,91 @@
-# 流月 · CyrusBlog
+# CyrusBlog
 
-一个刻意保持小而完整的个人博客：Next.js App Router + Postgres，双轨草稿（线上轨 / 工作轨），
-Markdown 正文，站内文章卡片，以及**受限**的每篇自定义 CSS。
+个人博客。Next.js 16 App Router + React 19 + Prisma 7 / Postgres，部署于 Vercel。
+改代码前的约束见 [`AGENTS.md`](./AGENTS.md)。
 
-设计上的取舍写在 [`AGENTS.md`](./AGENTS.md) 里，改代码前值得先看一眼。
+## 特性
 
----
+- **双轨内容**：每篇文章一份草稿（工作轨）+ 一份线上版；发布即用草稿原地覆盖线上版，无版本历史、无回滚。
+- **Markdown 写作**：GFM、代码高亮（Shiki）、站内文章卡片 `:::post`、居右块 `:::right`、文前提示。
+- **每篇自定义 CSS**：经服务端校验后在该文章页全局生效（导航、页脚、背景均可改），不影响其他页面。
+- **分享卡片**：`og:*` 与 `twitter:*` 同时输出；有封面用封面，否则用站点通用图。
+- **缓存优先**：公开页走 ISR，发布时精准失效；后台全动态。
 
 ## 快速开始
 
+需要 Node 与 pnpm 10（`packageManager` 已锁定版本）。
+
+本地零依赖跑起来（内置 WASM Postgres，PGlite，已 seed 演示文章）：
+
 ```bash
 pnpm install
+pnpm dev:db   # 终端 1：本地库 127.0.0.1:5433，数据在 .pgdata/，删掉即重置
+pnpm dev      # 终端 2：站点 http://localhost:3000，后台 /admin
 ```
 
-### 0. 本机先跑起来（不需要装 Postgres）
+本地后台口令：`devblog-local`。
 
-仓库里已经配好了一个 WASM 版 Postgres（PGlite），数据也seed好了：
-
-```bash
-# 终端 1：起本地库（127.0.0.1:5433）
-pnpm dev:db
-
-# 终端 2：起站点
-pnpm dev
-```
-
-打开 http://localhost:3000 就能看到两篇演示文章；后台在 `/admin`，
-本地口令是 `devblog-local`（`.env` 里的哈希就是它）。
-
-`.pgdata/` 是本地库的数据目录，删掉即可重置。
-
-### 1. 换成真正的数据库
-
-在 [Neon](https://neon.com) 建一个免费项目，复制 **Pooled** 连接串（主机名里带 `-pooler`）。
+接真实数据库（生产用 Neon）：
 
 ```bash
-cp .env.example .env
-# 把 DATABASE_URL 换成你的连接串
+cp .env.example .env   # DATABASE_URL 填 Neon pooled 连接串（主机名带 -pooler）
 pnpm db:push
-```
-
-> 为什么必须用 pooled 串：Serverless 每个实例都可能开连接，直连串会很快打满
-> Postgres 的连接数上限。
-
-### 2. 设置口令
-
-```bash
-pnpm hash-password 你的口令
-```
-
-把输出的 `ADMIN_PASSWORD_HASH="..."` 整行写进 `.env`，并把 `AUTH_SECRET` 换成
-一串 32 位以上的随机字符（`openssl rand -base64 32`）。
-
-### 3. 跑起来
-
-```bash
+pnpm hash-password 你的口令   # 输出的 ADMIN_PASSWORD_HASH 整行写入 .env
+# AUTH_SECRET 换成 32 位以上随机串：openssl rand -base64 32
 pnpm dev
 ```
 
-- 站点：http://localhost:3000
-- 后台：http://localhost:3000/admin
+> 必须用 pooled 连接串：Serverless 多实例直连会打满 Postgres 连接数。
 
-### 4. 自检
+常用命令：
 
-```bash
-pnpm check      # 纯逻辑：卡片切分 / CSS 校验 / Markdown 消毒 / 口令哈希
-pnpm typecheck
-pnpm build
-pnpm verify     # 集成测试：发布（原地覆盖）/ 校验（需要可用的数据库）
-```
+| 命令 | 说明 |
+| --- | --- |
+| `pnpm dev` / `pnpm build` / `pnpm start` | 开发 / 构建 / 生产启动 |
+| `pnpm check` | 纯逻辑自检：卡片切分、CSS 校验、Markdown 消毒、口令哈希 |
+| `pnpm typecheck` | TypeScript 检查 |
+| `pnpm verify` | 集成测试：发布覆盖与校验（需可用数据库） |
+| `pnpm db:push` / `db:migrate` / `db:deploy` / `db:studio` / `db:seed` | 数据库操作 |
+| `pnpm hash-password <口令>` | 生成后台口令哈希 |
+| `pnpm og` | 重新生成分享通用图 `public/og-default.png` |
 
----
+## 部署（Vercel）
 
-## 部署到 Vercel
-
-1. 推到 GitHub，在 Vercel 导入该仓库。
-2. 环境变量（Production + Preview 都要）：
+1. 导入仓库，配置环境变量（Production + Preview）：
 
    | 变量 | 说明 |
    | --- | --- |
-   | `DATABASE_URL` | Neon **pooled** 连接串 |
+   | `DATABASE_URL` | Neon pooled 连接串 |
    | `AUTH_SECRET` | 32 位以上随机串 |
-   | `ADMIN_PASSWORD_HASH` | `pnpm hash-password` 的输出 |
-   | `NEXT_PUBLIC_SITE_URL` | `https://你的域名`（影响 RSS、sitemap、绝对链接） |
+   | `ADMIN_PASSWORD_HASH` | `pnpm hash-password` 输出 |
+   | `NEXT_PUBLIC_SITE_URL` | 正式域名，影响 RSS、sitemap、分享卡片绝对地址 |
 
-3. 迁移**不要**放在构建步骤里（并发构建会抢锁）。首次部署后，在本地跑一次：
+2. 首次部署后在本地跑一次 `pnpm db:deploy`。迁移不要放进构建步骤（并发构建抢锁）。
+3. 绑域名时 DNS 只解析、不开代理（Cloudflare 亦然），避免代理缓存干扰 ISR 失效。
 
-   ```bash
-   pnpm db:deploy
-   ```
-
-4. 绑定自定义域名。DNS 建议放在 Cloudflare 但**只解析、不要开代理**——
-   代理会叠一层缓存，让 ISR 的失效行为变得难以推理。
-
-> 字体说明：`next/font` 在**构建时**下载 Noto Serif SC 并自托管进产物，
-> 读者浏览器不会请求 Google。所以国内访问不依赖任何境外字体 CDN，
-> 但构建机需要能连上 `fonts.googleapis.com`（Vercel 构建环境可以）。
-
----
+字体由 `next/font` 构建时下载 Noto Serif SC 并自托管，读者不请求 Google；
+构建机需能访问 `fonts.googleapis.com`（Vercel 可以）。
 
 ## 写作
 
-### 双轨是什么
+### 双轨与发布
 
-每篇文章有两份内容：
+编辑只改草稿，线上不动；发布用草稿覆盖线上版并立即生效。每篇固定两条修订记录。
 
-- **工作轨（草稿）**：你在后台看到的、正在改的。自动保存，覆盖它自己。
-- **线上轨**：读者看到的那一版。只有一条，发布时被草稿覆盖。
+### 地址与文前提示
 
-于是：
+文章在根路径 `/<slug>`（无 `/posts/` 前缀），样式表在 `/<slug>/custom.css`。
+`about`、`archive`、`tags`、`admin`、`api` 等固定路由名是保留 slug，保存/发布时拒绝。
 
-| 动作 | 效果 |
-| --- | --- |
-| 编辑 | 只改草稿，线上不动 |
-| 发布 | 用草稿内容覆盖线上，立刻生效 |
-
-不保留历史版本，也不支持回滚；数据库里每篇文章固定只有两条修订记录（草稿 + 线上）。
-
-### 文章地址与文前提示
-
-文章在**根路径**：`<slug>`，没有 `/posts/` 前缀；自定义样式表在 `/<slug>/custom.css`。
-因为 `/about`、`/archive`、`/tags`、`/admin`、`/api` 等固定路由优先匹配，
-这些名字被列为保留 slug，保存或发布时会拒绝。
-
-「文前提示」是写在正文之前的一段话（支持 Markdown），在后台编辑器的
-「文前提示（可选）」里填。它渲染在 `.post-content` 之外，所以**不受文章自定义 CSS 影响**；
-留空则不显示。
+文前提示在编辑器「文前提示（可选）」填写，支持 Markdown，渲染在正文之外，留空不显示。
 
 ### 站内文章卡片
 
-在正文里单独一行写：
+独占一行写 `:::post 另一篇文章的-slug`，渲染为引用卡片：标题与摘要实时读取，
+目标改名自动跟随，下线则降级为明确提示。段落级元素，不能与文字同排；
+代码块内不识别。
 
-```
-:::post 另一篇文章的-slug
-```
-
-渲染成一张引用卡片。卡片是「引用」语义：标题和摘要实时读取，
-被引用文章改名后卡片会跟着变；文章下线后卡片降级为一条明确提示，不会留空白。
-
-> 注意：卡片是**段落级**元素，不能和文字同排。代码块里的 `:::post` 不会被识别。
-
-### 文字居右（落款）
-
-想让一段文字（例如落款）居右，用 `:::right` 和 `:::` 包起来，里面照常写 Markdown：
+### 居右块（落款）
 
 ```markdown
 :::right
@@ -150,116 +93,52 @@ pnpm verify     # 集成测试：发布（原地覆盖）/ 校验（需要可用
 :::
 ```
 
-`:::right` 和结尾的 `:::` 都要独占一行；块里的段落会自动取消首行缩进并整体靠右。
-别忘了写结尾的 `:::`（否则从 `:::right` 到文末都会居右）。块内可以写普通 Markdown，
-但不能再嵌套 `:::post` 卡片；代码块里的 `:::right` 不会生效（和卡片指令一样）。
+起止标记各独占一行，块内写普通 Markdown（段落自动取消首行缩进并靠右）；
+不可嵌套 `:::post`，代码块内不生效。漏写结尾 `:::` 会使到文末全部居右。
 
-### 分享卡片（OG / X）
+### 分享卡片
 
-规则只有一条：**文章有封面图就用封面图，没有就用站点通用图**。
-
-| 页面 | og:image / twitter:image |
-| --- | --- |
-| 有 `coverImage` 的文章 | 该封面（绝对地址） |
-| 没有封面的文章 | `/og-default.png` |
-| 首页 / 归档 / 标签 / 关于 | `/og-default.png` |
-
-`og:*` 与 `twitter:*` 两套同时输出：X 只读 `twitter:*`，Discord、Slack、微信、
-Telegram 读 `og:*`。
-
-**换通用图**（1200×630）：
-
-```bash
-# 按当前站点名和副标题重新生成
-pnpm og
-
-# 或者直接替换这张图
-public/og-default.png
-```
-
-`pnpm og` 用系统里的 Noto Serif SC 可变字重渲染，和正文同族；也顺手能给文章做封面：
-
-```bash
-python scripts/make-og.py --out public/demo-cover.png \
-  --label "POST / 文章" --name 生日快乐 --latin "A BIRTHDAY PAGE" \
-  --tagline "写于一个需要一点颜色的日子。"
-```
-
-> 注意两点：① 卡片图必须是**绝对地址**，所以 `NEXT_PUBLIC_SITE_URL` 在线上
-> 一定要写正式域名；② X 会缓存卡片，改了封面之后用
-> [Card Validator](https://cards-dev.twitter.com/validator) 重新抓一次才会有变化。
+有 `coverImage` 用封面，否则用 `/og-default.png`（首页/归档/标签/关于同此）。
+换通用图：`pnpm og` 按站点名重生成，或直接替换 `public/og-default.png`（1200×630）。
+给文章做封面：`python scripts/make-og.py --help`。X 会缓存卡片，换封面后需用
+Card Validator 重新抓取。
 
 ### 自定义 CSS
 
-在后台勾选「启用自定义 CSS」后填写。规则：
-
-- 服务端用 PostCSS 解析后做黑名单校验：禁 `@import`、`@font-face`、
-  外部 `url()`、`position: fixed|sticky`、脚本型表达式。
-- 通过校验后整段包进 `@scope (.post-content) to (.embed-card)`：
-  只能影响正文，**到卡片为止**，碰不到导航、后台、其他页面。
-- 以 `/<slug>/custom.css` 独立资源下发，CSP 可以保持 `style-src 'self'`。
-- 想临时关掉全站自定义 CSS：后台底部「应急开关」，或设 `custom_css_enabled=false`。
-
-**可用的元素、类名、ID、数据属性和限制，见 [docs/custom-css.md](./docs/custom-css.md)。**
-
-推荐的写法是先只用变量和元素选择器，不够用再写更具体的选择器：
+后台勾选「启用自定义 CSS」后填写。服务端 PostCSS 黑名单校验：禁 `@import`、
+`@font-face`、外部 `url()` 与脚本型表达式；通过后仅在该文章页全局生效，
+后台预览收进预览区。应急关闭：后台底部开关，或 `custom_css_enabled=false`。
+可用选择器与限制见 [`docs/custom-css.md`](./docs/custom-css.md)。
 
 ```css
-:scope h2 { color: #b45309; }
-:scope strong { background: linear-gradient(transparent 60%, #fde68a 60%); }
+:root { --bg: #101418; --ink: #e8e4da; --accent: #d97706; }
+.glass-nav { background: rgba(16, 20, 24, 0.72); }
+.post-content blockquote { border-left-color: var(--accent); }
 ```
 
----
-
-## 缓存策略
+## 缓存
 
 | 路由 | 策略 |
 | --- | --- |
-| `/[slug]` | 静态生成 + `revalidate = 3600`，发布时 `revalidatePath` 精准失效 |
+| `/[slug]` | 静态生成，`revalidate = 3600`，发布时 `revalidatePath` 失效 |
 | `/` | `revalidate = 60` |
 | `/tags`、`/archive` | `revalidate = 300` |
 | `/[slug]/custom.css` | CDN `s-maxage=300`，发布时一并失效 |
-| `/admin/*` | 全动态，永不缓存 |
+| `/admin/*` | 全动态，不缓存 |
 
-这样设计的意图是：**读者读到的东西几乎都命中 CDN，函数只在内容变化时跑。**
+发布同时失效首页、归档、标签、文章页、样式表、RSS、sitemap；
+失效失败时 `revalidate` 最长一小时内自愈。
 
-发布时间同时失效：首页、归档、标签、文章页、自定义样式表、RSS、sitemap。
-就算某一次失效失败，`revalidate` 也会在最长一小时内自愈。
-
----
-
-## 项目结构
+## 结构
 
 ```
-src/
-  app/
-    (site)/            公开站点（自己的 header/footer），[slug] 即文章页
-    [slug]/custom.css/ 自定义 CSS 独立资源
-    admin/             后台（同源、独立样式、独立布局）
-    rss.xml/ sitemap.ts robots.ts
-  components/          展示组件
-  lib/
-    db.ts              Prisma 单例（惰性；无库时降级为空状态）
-    posts.ts           数据访问（线上轨 = PUBLISHED + isLive）
-    markdown.ts        渲染管线 + 卡片块切分
-    custom-css.ts      校验 + @scope 包裹
-    auth.ts / password.ts   会话与口令
-    settings.ts        键值配置 + 应急开关
-  generated/prisma/    由 prisma generate 生成（不入库）
+src/app/(site)/        公开站点，[slug] 为文章页
+src/app/[slug]/custom.css/  自定义 CSS 资源
+src/app/admin/         后台（独立布局与样式）
+src/components/        展示组件
+src/lib/               数据（posts/db）、渲染（markdown）、CSS 校验、认证、设置
+src/generated/prisma/  prisma generate 生成，不入库
 prisma/schema.prisma   双轨模型
-scripts/               hash-password / check
+scripts/               check / verify / hash-password / make-og / seed / dev-db
+docs/custom-css.md     自定义 CSS 参考
 ```
-
----
-
-## 已知限制
-
-- **没有评论**。想加建议用 Giscus（GitHub Discussions），零后端。
-- **没有图片上传**。封面和正文图片填外链地址（图床 / R2 / Vercel Blob）。
-- **搜索未做**。文章量小时先靠标签与归档；需要时再加 Pagefind。
-- **登录节流是进程内的**。Serverless 多实例下不是严格安全边界，
-  真正的防线是长口令 + scrypt 成本。
-- **严格 CSP 尚未做**。当前是静态 CSP（为了保住 ISR，`script-src` / `style-src`
-  含 `'unsafe-inline'`），`next.config.ts` 里已配置；要更严格需要 nonce（会变成
-  动态渲染）或实验性的 SRI。
-- **数据库不可用时页面降级为空状态**而不是报错。这是有意的可用性取舍。

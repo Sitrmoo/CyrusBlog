@@ -81,8 +81,8 @@ export default async function PostPage({ params }: PageProps) {
       ? `/${encodeURIComponent(post.slug)}/custom.css`
       : null;
 
-  // 文前提示走同一条 Markdown 管线（含消毒），但放在 .post-content 之外，
-  // 所以文章自定义 CSS 不会影响它——提示应该始终清晰可读。
+  // 文前提示走同一条 Markdown 管线（含消毒），放在 .post-content 之外；
+  // 文章页全局自定义 CSS 可以改它，写样式时注意别让提示失去可读性。
   const prefaceHtml = post.preface.trim()
     ? await renderMarkdown(post.preface)
     : null;
