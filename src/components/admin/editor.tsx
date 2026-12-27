@@ -39,7 +39,7 @@ type Status = "clean" | "dirty" | "saving" | "saved" | "error";
 const EMPTY_PREVIEW: PreviewResponse = {
   blocks: [],
   prefaceHtml: "",
-  scopedCss: "",
+  previewCss: "",
   cssProblems: [],
 };
 
@@ -371,7 +371,7 @@ export function Editor({ post }: { post: AdminPost }) {
               placeholder="写点在正文之前想说的话，支持 Markdown。留空则不显示。"
             />
             <p className="hint">
-              不受文章自定义 CSS 影响，始终清晰可读。
+              文章页全局自定义 CSS 可以改它，注意保持清晰可读。
             </p>
           </label>
 
@@ -462,7 +462,7 @@ export function Editor({ post }: { post: AdminPost }) {
                 setForm((prev) => ({ ...prev, customCss: event.target.value }))
               }
               spellCheck={false}
-              placeholder={".post-content h2 {\n  color: #c2410c;\n}"}
+              placeholder={":root {\n  --accent: #c2410c;\n}\n.glass-nav {\n  /* 导航也可以改 */\n}"}
             />
 
             {preview.cssProblems.length > 0 ? (
@@ -510,8 +510,8 @@ export function Editor({ post }: { post: AdminPost }) {
                 {form.tags || "无标签"} · 预览 · 与线上同一套渲染
               </div>
 
-              {preview.scopedCss ? (
-                <style dangerouslySetInnerHTML={{ __html: preview.scopedCss }} />
+              {preview.previewCss ? (
+                <style dangerouslySetInnerHTML={{ __html: preview.previewCss }} />
               ) : null}
 
               {preview.prefaceHtml ? (

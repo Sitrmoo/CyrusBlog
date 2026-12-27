@@ -36,7 +36,10 @@
    否则代码高亮的 `span` 会被整片剥掉。
 
 7. **自定义 CSS 必须经过 `validateCustomCss`。** 不校验就直接下发等于把 XSS 相邻面
-   打开。`@scope (.post-content) to (.embed-card)` 这个边界不能为了「效果更自由」而放宽。
+   打开。文章页有意允许它作用于整页（导航、页脚、背景、卡片都在内），但只能在
+   该文章页加载；后台预览必须用收进 `.preview-article` 的预览版，
+   不能把全局 CSS 直接注入编辑器。外部资源（`@import` / `@font-face` /
+   外部 `url()`）继续禁止。
 
 8. **块级指令**：`:::post <slug>`（站内卡片）与 `:::right ... :::`（居右块），
    都独占一行、代码围栏内不生效。加入新指令时同步更新 `splitBlocks` 与
@@ -45,8 +48,8 @@
 8.5 **文章 URL 在根路径**（`/[slug]`）。新增顶层静态路由时，必须同步把它加入
    `lib/slug.ts` 的 `RESERVED_SLUGS`，否则同名文章会被静态路由吃掉。
 
-8.6 **文前提示（`preface`）渲染在 `.post-content` 之外**，不受文章自定义 CSS 影响；
-   走的是 `renderMarkdown`（已消毒），不要另写一套渲染。
+8.6 **文前提示（`preface`）渲染在 `.post-content` 之外**，但文章页全局自定义 CSS
+   可以改它；走的是 `renderMarkdown`（已消毒），不要另写一套渲染。
 
 8.7 **动态路由参数要解码。** Next 16 中 page 组件拿到的 params 是 percent-encoded 的
    （`generateMetadata` 里可能已经解码）；统一用 `lib/url.ts` 的 `decodeRouteParam()`。

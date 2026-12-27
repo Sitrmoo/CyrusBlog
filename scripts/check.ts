@@ -98,11 +98,23 @@ await test("renderBody 保留居右标记", async () => {
 
 /* --- 自定义 CSS ---------------------------------------------------- */
 
-await test("普通规则被包进 @scope", () => {
-  const result = validateCustomCss("h2 { color: red; }");
+await test("文章页 CSS 全局下发，不再包进正文作用域", () => {
+  const result = validateCustomCss(
+    ":root { --accent: red; }\n.glass-nav { color: red; }\n.site-footer { color: blue; }",
+  );
   assert.equal(result.ok, true);
-  assert.match(result.scoped, /@scope \(\.post-content\) to \(\.embed-card\)/);
-  assert.match(result.scoped, /h2 \{ color: red; \}/);
+  assert.match(result.css, /:root \{ --accent: red; \}/);
+  assert.match(result.css, /\.glass-nav \{ color: red; \}/);
+  assert.match(result.css, /\.site-footer \{ color: blue; \}/);
+  assert.ok(!result.css.includes("@scope"));
+});
+
+await test("后台预览 CSS 收进预览区且 :root 改指预览根节点", () => {
+  const result = validateCustomCss(":root { --accent: red; }\nh2 { color: red; }");
+  assert.equal(result.ok, true);
+  assert.match(result.previewCss, /@scope \(\.preview-article\)/);
+  assert.match(result.previewCss, /:scope \{ --accent: red; \}/);
+  assert.ok(!result.previewCss.includes(":root"));
 });
 
 await test("@import 被拒绝", () => {
@@ -126,25 +138,28 @@ await test("data: url() 允许", () => {
   assert.equal(result.ok, true);
 });
 
-await test("position: fixed 被拒绝", () => {
+await test("position: fixed 线上允许、预览降级为 absolute", () => {
   const result = validateCustomCss(".x { position: fixed; }");
-  assert.equal(result.ok, false);
+  assert.equal(result.ok, true);
+  assert.match(result.css, /position: fixed/);
+  assert.match(result.previewCss, /position: absolute/);
 });
 
-await test("@keyframes 被提到 @scope 之外", () => {
+await test("@keyframes 在预览版里被提到 @scope 之外", () => {
   const result = validateCustomCss(
     "@keyframes pulse { from { opacity: 0 } to { opacity: 1 } }\nh1 { animation: pulse 1s }",
   );
   assert.equal(result.ok, true);
-  const [head] = result.scoped.split("\n");
+  const [head] = result.previewCss.split("\n");
   assert.match(head, /@keyframes/);
-  assert.ok(result.scoped.indexOf("@scope") > head.indexOf("@keyframes"));
+  assert.ok(result.previewCss.indexOf("@scope") > head.indexOf("@keyframes"));
 });
 
 await test("空 CSS 返回空串", () => {
   const result = validateCustomCss("   ");
   assert.equal(result.ok, true);
-  assert.equal(result.scoped, "");
+  assert.equal(result.css, "");
+  assert.equal(result.previewCss, "");
 });
 
 /* --- Markdown 消毒 -------------------------------------------------- */

@@ -3,15 +3,18 @@ import postcss from "postcss";
 /**
  * 每篇文章的自定义 CSS。
  *
- * 安全模型不依赖「相信作者」，而是三道结构性限制：
- *   1. 解析后做黑名单校验：禁 @import / @font-face，禁一切外部 url()，
- *      禁 position:fixed|sticky（覆盖层钓鱼），禁脚本型表达式；
- *   2. 用原生 @scope 把整段 CSS 关进 .post-content，并在 .embed-card 处截断，
- *      于是文章 CSS 无法影响站内卡片、导航和后台；
- *   3. 服务端以独立 text/css 资源下发，CSP 可以保持 style-src 'self'。
+ * 线上文章页有意允许它作用于整页：正文、标题、文前提示、站内卡片、
+ * 导航、页脚和页面背景都可以改，这样一篇文章能有完整的氛围，
+ * 而不是只有正文换了颜色。样式表只在该文章页加载，不进入首页、
+ * 归档、标签、关于页或后台。
  *
- * 不支持 @scope 的老浏览器会直接忽略整段样式，也就是「装饰失效」而
- * 不是「版式崩坏」——这是有意的降级方向。
+ * 仍然保留的结构性限制：
+ *   1. 解析后做黑名单校验：禁 @import / @font-face 等外部资源入口，
+ *      禁一切外部 url()，禁脚本型表达式；
+ *   2. 服务端以独立 text/css 资源下发，CSP 可以保持 style-src 'self'；
+ *   3. 后台预览不直接注入全局 CSS，而是把同一份样式收进
+ *      .preview-article，避免草稿样式污染编辑器本身。预览里针对
+ *      导航、页脚等文章外元素的选择器不会命中，这是预期行为。
  */
 
 export const CUSTOM_CSS_LIMIT = 20_000;
@@ -24,7 +27,7 @@ const BLOCKED_AT_RULES = new Set([
   "page",
 ]);
 
-/** 这些 @ 规则是全局的，不能嵌在 @scope 里，需要提到顶层。 */
+/** 这些 @ 规则不能嵌在后台预览的 @scope 里，需要提到顶层。 */
 const HOISTED_AT_RULES = new Set([
   "keyframes",
   "-webkit-keyframes",
@@ -36,7 +39,10 @@ const BLOCKED_PROPERTIES = new Set(["behavior", "-moz-binding"]);
 
 export type CustomCssResult = {
   ok: boolean;
-  scoped: string;
+  /** 文章页下发的全局 CSS。 */
+  css: string;
+  /** 后台预览用的收束版 CSS，只作用于预览区。 */
+  previewCss: string;
   problems: string[];
 };
 
@@ -52,11 +58,50 @@ function findExternalUrl(value: string): string | null {
   return null;
 }
 
+/**
+ * 把全局 CSS 改写成后台预览版：
+ * - 整段收进 @scope (.preview-article)，不碰编辑器界面；
+ * - :root / html / body 开头的选择器改指预览根节点，
+ *   这样变量和页面底色类规则在预览里也能看出效果；
+ * - position: fixed / sticky 降级，避免预览元素盖住整个后台。
+ */
+function toPreviewCss(root: postcss.Root): string {
+  const preview = root.clone();
+
+  preview.walkRules((rule) => {
+    rule.selectors = rule.selectors.map((selector) =>
+      selector.replace(
+        /^(\s*)(?::root|html|body)(?=$|[\s>+~:.#[])/i,
+        "$1:scope",
+      ),
+    );
+  });
+
+  preview.walkDecls((decl) => {
+    if (decl.prop.toLowerCase() !== "position") return;
+    const value = decl.value.trim().toLowerCase();
+    if (value === "fixed") decl.value = "absolute";
+    if (value === "sticky") decl.value = "relative";
+  });
+
+  const hoisted: string[] = [];
+  preview.walkAtRules((atRule) => {
+    if (HOISTED_AT_RULES.has(atRule.name.toLowerCase())) {
+      hoisted.push(atRule.toString());
+      atRule.remove();
+    }
+  });
+
+  const body = preview.toString().trim();
+  const scoped = body ? `@scope (.preview-article) {\n${body}\n}` : "";
+  return [...hoisted, scoped].filter(Boolean).join("\n\n");
+}
+
 export function validateCustomCss(raw: string): CustomCssResult {
   const problems = new Set<string>();
   const source = raw.trim();
 
-  if (!source) return { ok: true, scoped: "", problems: [] };
+  if (!source) return { ok: true, css: "", previewCss: "", problems: [] };
 
   if (source.length > CUSTOM_CSS_LIMIT) {
     problems.add(`自定义 CSS 不能超过 ${CUSTOM_CSS_LIMIT} 个字符`);
@@ -68,7 +113,8 @@ export function validateCustomCss(raw: string): CustomCssResult {
   } catch (error) {
     return {
       ok: false,
-      scoped: "",
+      css: "",
+      previewCss: "",
       problems: [
         `CSS 语法错误：${error instanceof Error ? error.message : String(error)}`,
       ],
@@ -90,12 +136,6 @@ export function validateCustomCss(raw: string): CustomCssResult {
       problems.add(`不允许使用 ${prop} 属性`);
     }
 
-    if (prop === "position" && /^(fixed|sticky)$/i.test(value.trim())) {
-      problems.add(
-        `不允许 position: ${value.trim()}（会盖住页面或拦截点击）`,
-      );
-    }
-
     const external = findExternalUrl(value);
     if (external) {
       problems.add(`不允许加载外部资源：url(${external})`);
@@ -107,25 +147,13 @@ export function validateCustomCss(raw: string): CustomCssResult {
   });
 
   if (problems.size > 0) {
-    return { ok: false, scoped: "", problems: [...problems] };
+    return { ok: false, css: "", previewCss: "", problems: [...problems] };
   }
-
-  const hoisted: string[] = [];
-  root.walkAtRules((atRule) => {
-    if (HOISTED_AT_RULES.has(atRule.name.toLowerCase())) {
-      hoisted.push(atRule.toString());
-      atRule.remove();
-    }
-  });
-
-  const body = root.toString().trim();
-  const scoped = body
-    ? `@scope (.post-content) to (.embed-card) {\n${body}\n}`
-    : "";
 
   return {
     ok: true,
-    scoped: [...hoisted, scoped].filter(Boolean).join("\n\n"),
+    css: source,
+    previewCss: toPreviewCss(root),
     problems: [],
   };
 }
