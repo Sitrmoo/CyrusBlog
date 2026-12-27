@@ -1,7 +1,7 @@
 # 流月 · CyrusBlog
 
 一个刻意保持小而完整的个人博客：Next.js App Router + Postgres，双轨草稿（线上轨 / 工作轨），
-Markdown 正文，站内文章卡片，以及**受限**的每篇自定义 CSS。
+Markdown 正文，站内文章卡片，以及每篇可作用于整页的自定义 CSS。
 
 设计上的取舍写在 [`AGENTS.md`](./AGENTS.md) 里，改代码前值得先看一眼。
 
@@ -124,7 +124,7 @@ pnpm verify     # 集成测试：发布（原地覆盖）/ 校验（需要可用
 这些名字被列为保留 slug，保存或发布时会拒绝。
 
 「文前提示」是写在正文之前的一段话（支持 Markdown），在后台编辑器的
-「文前提示（可选）」里填。它渲染在 `.post-content` 之外，所以**不受文章自定义 CSS 影响**；
+「文前提示（可选）」里填。它渲染在 `.post-content` 之外，但文章页的全局自定义 CSS 可以改它；
 留空则不显示。
 
 ### 站内文章卡片
@@ -194,19 +194,23 @@ python scripts/make-og.py --out public/demo-cover.png \
 在后台勾选「启用自定义 CSS」后填写。规则：
 
 - 服务端用 PostCSS 解析后做黑名单校验：禁 `@import`、`@font-face`、
-  外部 `url()`、`position: fixed|sticky`、脚本型表达式。
-- 通过校验后整段包进 `@scope (.post-content) to (.embed-card)`：
-  只能影响正文，**到卡片为止**，碰不到导航、后台、其他页面。
+  外部 `url()` 和脚本型表达式。
+- 通过校验后在**该文章页全局生效**：正文、标题、文前提示、站内卡片、
+  导航、页脚和页面背景都可以改，整页是一个氛围。样式表只在文章页加载，
+  不进入首页、归档、标签、关于页或后台；后台预览会把同一份样式收进
+  预览区，避免污染编辑器。
 - 以 `/<slug>/custom.css` 独立资源下发，CSP 可以保持 `style-src 'self'`。
 - 想临时关掉全站自定义 CSS：后台底部「应急开关」，或设 `custom_css_enabled=false`。
 
 **可用的元素、类名、ID、数据属性和限制，见 [docs/custom-css.md](./docs/custom-css.md)。**
 
-推荐的写法是先只用变量和元素选择器，不够用再写更具体的选择器：
+推荐先改 `:root` 变量让整页一起变，再补具体选择器：
 
 ```css
-:scope h2 { color: #b45309; }
-:scope strong { background: linear-gradient(transparent 60%, #fde68a 60%); }
+:root { --bg: #101418; --ink: #e8e4da; --accent: #d97706; }
+.glass-nav { background: rgba(16, 20, 24, 0.72); }
+.site-footer { color: var(--ink-muted); }
+.post-content blockquote { border-left-color: var(--accent); }
 ```
 
 ---
@@ -242,7 +246,7 @@ src/
     db.ts              Prisma 单例（惰性；无库时降级为空状态）
     posts.ts           数据访问（线上轨 = PUBLISHED + isLive）
     markdown.ts        渲染管线 + 卡片块切分
-    custom-css.ts      校验 + @scope 包裹
+    custom-css.ts      校验 + 文章页全局下发 / 预览收束
     auth.ts / password.ts   会话与口令
     settings.ts        键值配置 + 应急开关
   generated/prisma/    由 prisma generate 生成（不入库）

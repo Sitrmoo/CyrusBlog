@@ -28,7 +28,7 @@ export async function GET(
   }
 
   const result = validateCustomCss(post.customCss);
-  return cssResponse(result.ok ? result.scoped : "");
+  return cssResponse(result.ok ? result.css : "");
 }
 
 function cssResponse(body: string): Response {

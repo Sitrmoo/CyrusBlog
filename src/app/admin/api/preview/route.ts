@@ -41,13 +41,13 @@ export async function POST(request: Request) {
 
   const css = payload.cssEnabled
     ? validateCustomCss(payload.customCss ?? "")
-    : { ok: true, scoped: "", problems: [] as string[] };
+    : { ok: true, css: "", previewCss: "", problems: [] as string[] };
 
   const preface = payload.preface?.trim() ?? "";
   const response: PreviewResponse = {
     blocks,
     prefaceHtml: preface ? await renderMarkdown(preface) : "",
-    scopedCss: css.scoped,
+    previewCss: css.previewCss,
     cssProblems: css.problems,
   };
 

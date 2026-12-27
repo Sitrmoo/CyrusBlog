@@ -13,6 +13,6 @@ export type PreviewBlock =
 export type PreviewResponse = {
   blocks: PreviewBlock[];
   prefaceHtml: string;
-  scopedCss: string;
+  previewCss: string;
   cssProblems: string[];
 };
