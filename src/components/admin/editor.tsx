@@ -462,7 +462,7 @@ export function Editor({ post }: { post: AdminPost }) {
                 setForm((prev) => ({ ...prev, customCss: event.target.value }))
               }
               spellCheck={false}
-              placeholder={":root {\n  --accent: #c2410c;\n}\n.glass-nav {\n  /* 导航也可以改 */\n}"}
+              placeholder={":root {\n  --accent: #c2410c;\n}\n.glass-nav \n}"}
             />
 
             {preview.cssProblems.length > 0 ? (
